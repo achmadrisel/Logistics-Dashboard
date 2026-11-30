@@ -1,4 +1,66 @@
-// Drizzle schema for logistics_db.
-// Add tables here (e.g. `export const shipments = pgTable(...)`),
-// then run `pnpm db:generate` and `pnpm db:migrate`.
-export {};
+import { date, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+
+export const employees = pgTable("employees", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nikKtp: varchar("nik_ktp", { length: 16 }).unique("employees_nik_ktp_unique"),
+  nikKaryawan: varchar("nik_karyawan", { length: 50 }).unique("employees_nik_karyawan_unique"),
+  fullName: varchar("full_name", { length: 255 }),
+  phoneNumber: varchar("phone_number", { length: 30 }),
+  email: varchar("email", { length: 255 }),
+  gender: varchar("gender", { length: 20 }),
+  birthPlace: varchar("birth_place", { length: 100 }),
+  birthDate: date("birth_date"),
+  religion: varchar("religion", { length: 50 }),
+  maritalStatus: varchar("marital_status", { length: 50 }),
+  familyCardNumber: varchar("family_card_number", { length: 30 }),
+  ktpAddress: text("ktp_address"),
+  domicileAddress: text("domicile_address"),
+  educationLevel: varchar("education_level", { length: 100 }),
+  schoolName: varchar("school_name", { length: 255 }),
+  major: varchar("major", { length: 255 }),
+  hrisId: varchar("hris_id", { length: 100 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export const employmentRecords = pgTable("employment_records", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  employeeId: uuid("employee_id")
+    .notNull()
+    .references(() => employees.id, { onDelete: "cascade" }),
+  companyName: varchar("company_name", { length: 255 }),
+  employeeCode: varchar("employee_code", { length: 100 }),
+  jobTitle: varchar("job_title", { length: 150 }),
+  employmentStatus: varchar("employment_status", { length: 50 }),
+  dateOfJoining: date("date_of_joining"),
+  resignationDate: date("resignation_date"),
+  dropPoint: varchar("drop_point", { length: 100 }),
+  placementCode: varchar("placement_code", { length: 100 }),
+  kpjNumber: varchar("kpj_number", { length: 50 }),
+  simType: varchar("sim_type", { length: 50 }),
+  simExpirationDate: date("sim_expiration_date"),
+  uniformSize: varchar("uniform_size", { length: 20 }),
+});
+
+export const bankAccounts = pgTable("bank_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  employeeId: uuid("employee_id")
+    .notNull()
+    .references(() => employees.id, { onDelete: "cascade" }),
+  bankName: varchar("bank_name", { length: 100 }),
+  accountNumber: varchar("account_number", { length: 100 }),
+  accountHolder: varchar("account_holder", { length: 255 }),
+  bankBranchDistrict: varchar("bank_branch_district", { length: 150 }),
+  bankBranchCity: varchar("bank_branch_city", { length: 150 }),
+});
+
+export const emergencyContacts = pgTable("emergency_contacts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  employeeId: uuid("employee_id")
+    .notNull()
+    .references(() => employees.id, { onDelete: "cascade" }),
+  contactName: varchar("contact_name", { length: 255 }),
+  relationship: varchar("relationship", { length: 100 }),
+  phoneNumber: varchar("phone_number", { length: 30 }),
+  fullAddress: text("full_address"),
+});
