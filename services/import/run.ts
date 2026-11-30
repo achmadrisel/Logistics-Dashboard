@@ -3,7 +3,7 @@ import { eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
 import { bankAccounts, emergencyContacts, employees, employmentRecords } from "@/db/schema";
-import type { ImportSummary } from "@/lib/api-types";
+import type { ImportSummary } from "@/types/api";
 
 import {
   cellText,

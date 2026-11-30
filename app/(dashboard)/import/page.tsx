@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
-import { ImportPanel } from "../../_components/import-panel";
-import styles from "../../dashboard.module.css";
+import { ImportPanel } from "./components/import-panel";
+import { PageHeader } from "@/components/page-header";
 
 export const metadata: Metadata = {
   title: "Impor XLSX · Dashboard Karyawan",
@@ -9,9 +9,8 @@ export const metadata: Metadata = {
 
 export default function ImportPage() {
   return (
-    <section className={styles.panel}>
-      <h1 className={styles.title}>Impor XLSX</h1>
-      <p className={styles.subtitle}>Unggah file XLSX lalu tinjau ringkasan impor.</p>
+    <section className="flex flex-col gap-5 rounded-xl border border-border/60 p-6">
+      <PageHeader title="Impor XLSX" description="Unggah file XLSX lalu tinjau ringkasan impor." />
       <ImportPanel />
     </section>
   );

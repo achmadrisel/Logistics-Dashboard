@@ -1,4 +1,4 @@
-import type { EmployeeDetail, ImportSummary } from "@/lib/api-types";
+import type { EmployeeDetail, ImportSummary } from "@/types/api";
 
 export type LookupKey = "nikKtp" | "nikKaryawan";
 

@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
+  async redirects() {
+    return [{ source: "/", destination: "/dashboard", permanent: false }];
+  },
   // /api-docs streams the Swagger UI distribution from node_modules at runtime.
   outputFileTracingIncludes: {
     "/api-docs/**": [

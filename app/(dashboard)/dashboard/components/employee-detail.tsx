@@ -5,10 +5,10 @@ import type {
   EmergencyContact,
   EmployeeDetail,
   EmploymentRecord,
-} from "@/lib/api-types";
+} from "@/types/api";
 
-import { formatDate, formatTimestamp } from "./format";
-import styles from "../dashboard.module.css";
+import { formatDate, formatTimestamp } from "@/utils/format";
+import { Card } from "@/components/ui/card";
 
 type Entry = readonly [label: string, value: string | null];
 
@@ -75,11 +75,11 @@ function contactEntries(contact: EmergencyContact): Entry[] {
 
 function ValueList({ entries }: { entries: Entry[] }) {
   return (
-    <dl className={styles.list}>
+    <dl className="grid grid-cols-[minmax(110px,160px)_1fr] gap-x-4 gap-y-1.5 text-sm leading-relaxed sm:grid-cols-[minmax(140px,200px)_1fr]">
       {entries.map(([label, value]) => (
         <Fragment key={label}>
-          <dt className={styles.term}>{label}</dt>
-          <dd className={styles.value}>{value === null || value === "" ? "—" : value}</dd>
+          <dt className="text-muted-foreground break-words">{label}</dt>
+          <dd className="break-words">{value === null || value === "" ? "—" : value}</dd>
         </Fragment>
       ))}
     </dl>
@@ -99,8 +99,8 @@ function GroupedList<T>({
   return (
     <>
       {items.map((item, index) => (
-        <div key={index}>
-          {showPrefix ? <p className={styles.groupTitle}>{`${prefix} ${index + 1}`}</p> : null}
+        <div key={index} className="flex flex-col gap-2">
+          {showPrefix ? <p className="text-sm font-semibold">{`${prefix} ${index + 1}`}</p> : null}
           <ValueList entries={toEntries(item)} />
         </div>
       ))}
@@ -112,40 +112,42 @@ export function EmployeeDetailCard({ detail, title }: { detail: EmployeeDetail; 
   const { employmentRecords, bankAccounts, emergencyContacts } = detail;
 
   return (
-    <article className={styles.card}>
-      <h3 className={styles.cardTitle}>{title ?? detail.employee.fullName ?? "Karyawan tanpa nama"}</h3>
+    <Card className="mt-4 gap-5 p-5">
+      <h3 className="font-heading text-lg leading-snug font-semibold">
+        {title ?? detail.employee.fullName ?? "Karyawan tanpa nama"}
+      </h3>
 
-      <section className={styles.group}>
-        <h4 className={styles.groupTitle}>Identitas</h4>
+      <section className="flex flex-col gap-2.5">
+        <h4 className="text-sm font-semibold">Identitas</h4>
         <ValueList entries={identityEntries(detail)} />
       </section>
 
-      <section className={styles.group}>
-        <h4 className={styles.groupTitle}>Kepegawaian</h4>
+      <section className="flex flex-col gap-2.5">
+        <h4 className="text-sm font-semibold">Kepegawaian</h4>
         {employmentRecords.length === 0 ? (
-          <p className={styles.empty}>Belum ada data kepegawaian.</p>
+          <p className="text-sm text-muted-foreground">Belum ada data kepegawaian.</p>
         ) : (
           <GroupedList items={employmentRecords} prefix="Data kepegawaian" toEntries={employmentEntries} />
         )}
       </section>
 
-      <section className={styles.group}>
-        <h4 className={styles.groupTitle}>Rekening bank</h4>
+      <section className="flex flex-col gap-2.5">
+        <h4 className="text-sm font-semibold">Rekening bank</h4>
         {bankAccounts.length === 0 ? (
-          <p className={styles.empty}>Belum ada data rekening bank.</p>
+          <p className="text-sm text-muted-foreground">Belum ada data rekening bank.</p>
         ) : (
           <GroupedList items={bankAccounts} prefix="Rekening" toEntries={bankEntries} />
         )}
       </section>
 
-      <section className={styles.group}>
-        <h4 className={styles.groupTitle}>Kontak darurat</h4>
+      <section className="flex flex-col gap-2.5">
+        <h4 className="text-sm font-semibold">Kontak darurat</h4>
         {emergencyContacts.length === 0 ? (
-          <p className={styles.empty}>Belum ada data kontak darurat.</p>
+          <p className="text-sm text-muted-foreground">Belum ada data kontak darurat.</p>
         ) : (
           <GroupedList items={emergencyContacts} prefix="Kontak" toEntries={contactEntries} />
         )}
       </section>
-    </article>
+    </Card>
   );
 }

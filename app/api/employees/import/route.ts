@@ -1,5 +1,5 @@
-import { ImportError } from "@/lib/import/excel";
-import { runImport } from "@/lib/import/run";
+import { ImportError } from "@/services/import/excel";
+import { runImport } from "@/services/import/run";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
