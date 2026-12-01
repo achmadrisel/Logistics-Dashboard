@@ -1,14 +1,21 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
-import { codRecords, employees } from "@/db/schema";
+import { codRecords, companies, employees, employmentRecords } from "@/db/schema";
 import type { CodImportResult } from "@/types/api";
 
 import { CodExtractionError } from "./errors";
 import { extractCodValues } from "./extract";
 import { renderPdfPages } from "./pdf";
+import { monthName, postCodRecord } from "./script";
+import { removeCodPdf, saveCodPdf } from "./storage";
 
-type EmployeeMatch = { id: string; nikKaryawan: string | null; fullName: string | null };
+type EmployeeMatch = {
+  id: string;
+  nikKaryawan: string | null;
+  fullName: string | null;
+  nikKtp: string | null;
+};
 
 /** Scans print `S` as `5` and vice versa; both directions are always tried. */
 const CONFUSABLE: Record<string, string> = {
@@ -53,7 +60,12 @@ async function findEmployees(code: string): Promise<EmployeeMatch[]> {
   if (variants.length === 0) return [];
 
   return db
-    .select({ id: employees.id, nikKaryawan: employees.nikKaryawan, fullName: employees.fullName })
+    .select({
+      id: employees.id,
+      nikKaryawan: employees.nikKaryawan,
+      fullName: employees.fullName,
+      nikKtp: employees.nikKtp,
+    })
     .from(employees)
     .where(inArray(employees.nikKaryawan, variants));
 }
@@ -100,20 +112,53 @@ export async function runCodImport(
     );
   }
 
-  const [codRecord] = await db
-    .insert(codRecords)
-    .values({
-      employeeId: employee.id,
-      recordDate: extracted.documentDate,
-      nominalCod,
-      paidAmount: String(extracted.paidAmount),
-      remainingAmount: String(extracted.remainingAmount),
-      status: extracted.remainingAmount === 0 ? "close" : "process",
-    })
-    .returning();
+  const [company] = await db
+    .select({ companyName: companies.companyName, companyCode: companies.companyCode })
+    .from(employmentRecords)
+    .innerJoin(companies, eq(employmentRecords.companyId, companies.id))
+    .where(eq(employmentRecords.employeeId, employee.id))
+    .orderBy(sql`${employmentRecords.dateOfJoining} desc nulls last`)
+    .limit(1);
+
+  const fileName = await saveCodPdf(buffer);
+  try {
+    await postCodRecord({
+      bulan: monthName(extracted.documentDate),
+      mitra: company?.companyName ?? "",
+      kodeDp: company?.companyCode ?? "",
+      nik: employee.nikKtp ?? "",
+      nama: employee.fullName ?? "",
+      tanggal: extracted.documentDate,
+      nominalCod: extracted.totalCase,
+      angsuranAwal: extracted.paidAmount,
+    });
+  } catch (error) {
+    await removeCodPdf(fileName);
+    throw error;
+  }
+
+  let inserted: typeof codRecords.$inferSelect;
+  try {
+    const [codRecord] = await db
+      .insert(codRecords)
+      .values({
+        employeeId: employee.id,
+        recordDate: extracted.documentDate,
+        nominalCod,
+        paidAmount: String(extracted.paidAmount),
+        remainingAmount: String(extracted.remainingAmount),
+        status: extracted.remainingAmount === 0 ? "close" : "process",
+        fileName,
+      })
+      .returning();
+    inserted = codRecord;
+  } catch (error) {
+    await removeCodPdf(fileName);
+    throw error;
+  }
 
   return {
-    codRecord,
+    codRecord: inserted,
     employee,
     extracted: {
       totalCase: extracted.totalCase,

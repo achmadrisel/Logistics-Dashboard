@@ -52,13 +52,18 @@ export async function PATCH(
     );
   }
 
+  const requestedStatus = "status" in body ? body.status : undefined;
+  if (requestedStatus !== undefined && requestedStatus !== "process" && requestedStatus !== "lost") {
+    return Response.json({ error: 'status must be "process" or "lost"' }, { status: 400 });
+  }
+
   const { id } = await params;
   if (!UUID.test(id)) return notFound();
 
   // Status is derived from what is still owed: close only when nothing remains.
   const codRecord = await updateCodRecord(id, {
     remainingAmount: String(value),
-    status: value === 0 ? "close" : "process",
+    status: value === 0 ? "close" : requestedStatus === "lost" ? "lost" : "process",
   });
   if (codRecord === null) return notFound();
   return Response.json({ codRecord });

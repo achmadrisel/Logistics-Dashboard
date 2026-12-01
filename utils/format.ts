@@ -23,3 +23,7 @@ export function formatRupiah(value: string | number | null): string | null {
   if (!Number.isFinite(amount)) return String(value);
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
 }
+
+export function formatPercent(value: number): string {
+  return `${(Number.isFinite(value) ? value : 0).toFixed(2)}%`;
+}

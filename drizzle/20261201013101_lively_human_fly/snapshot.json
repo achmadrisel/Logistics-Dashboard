@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "facfeea5-fb7a-43c3-bb3f-b08c1e91b9e7",
+  "prevIds": [
+    "c59ea0b8-8d7e-459b-83bc-3ebd59d4423a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "cod_status"
+      ],
+      "writes": [
+        "s|enum|public.cod_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"cod_status\"]",
+      "set": {
+        "values": [
+          "process",
+          "close",
+          "lost"
+        ]
+      }
+    }
+  ]
+}

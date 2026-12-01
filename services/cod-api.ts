@@ -73,7 +73,7 @@ export async function getCodRecord(id: string): Promise<CodDetailResult> {
 
 export async function updateCodRecord(
   id: string,
-  changes: { remainingAmount: number },
+  changes: { remainingAmount: number; status?: "process" | "lost" },
 ): Promise<CodUpdateResult> {
   let response: Response;
   try {

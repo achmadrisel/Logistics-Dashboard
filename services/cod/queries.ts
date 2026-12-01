@@ -2,11 +2,11 @@ import { and, asc, count, eq, ilike, or, sql, sum, type SQL } from "drizzle-orm"
 
 import { db } from "@/db";
 import { codRecords, employees } from "@/db/schema";
-import type { CodRecord, CodRecordDetail, CodRecordList, CodStatus } from "@/types/api";
+import type { CodRecord, CodRecordDetail, CodRecordList, CodStatus, CodSummary } from "@/types/api";
 
 export const COD_PAGE_SIZE = 25;
 
-const COD_STATUSES: CodStatus[] = ["process", "close"];
+const COD_STATUSES: CodStatus[] = ["process", "lost", "close"];
 
 export type CodRecordFilter = { q: string; status: string; page: number };
 
@@ -96,4 +96,22 @@ export async function updateCodRecord(
 
   const [row] = await db.update(codRecords).set(values).where(eq(codRecords.id, id)).returning();
   return row ?? null;
+}
+
+export async function getCodSummary(): Promise<CodSummary> {
+  const [row] = await db
+    .select({
+      remainingTotal: sql<string>`coalesce(sum(${codRecords.remainingAmount}), 0)`,
+      paidTotal: sql<string>`coalesce(sum(${codRecords.paidAmount}), 0)`,
+      lostCount: sql<string>`count(*) filter (where ${codRecords.status} = 'lost')`,
+      processCount: sql<string>`count(*) filter (where ${codRecords.status} = 'process')`,
+    })
+    .from(codRecords);
+
+  return {
+    remainingTotal: Number(row?.remainingTotal ?? 0) || 0,
+    paidTotal: Number(row?.paidTotal ?? 0) || 0,
+    lostCount: Number(row?.lostCount ?? 0) || 0,
+    processCount: Number(row?.processCount ?? 0) || 0,
+  };
 }

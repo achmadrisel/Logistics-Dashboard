@@ -1,0 +1,1 @@
+ALTER TABLE "cod_records" ADD COLUMN "file_name" varchar(255);

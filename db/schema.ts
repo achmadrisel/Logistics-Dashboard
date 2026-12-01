@@ -72,7 +72,7 @@ export const emergencyContacts = pgTable("emergency_contacts", {
   fullAddress: text("full_address"),
 });
 
-export const codStatus = pgEnum("cod_status", ["process", "close"]);
+export const codStatus = pgEnum("cod_status", ["process", "lost", "close"]);
 
 export const codRecords = pgTable("cod_records", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -84,4 +84,5 @@ export const codRecords = pgTable("cod_records", {
   paidAmount: numeric("paid_amount"),
   remainingAmount: numeric("remaining_amount"),
   status: codStatus("status").notNull().default("process"),
+  fileName: varchar("file_name", { length: 255 }),
 });

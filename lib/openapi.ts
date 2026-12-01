@@ -59,7 +59,7 @@ export const openApiDocument = {
             name: "status",
             in: "query",
             required: false,
-            description: "Exact status match: process or close. Omit to include every status.",
+            description: "Exact status match: process, lost, or close. Omit to include every status.",
             schema: { type: "string" },
           },
           {
@@ -81,7 +81,7 @@ export const openApiDocument = {
         tags: ["COD"],
         summary: "Extract one COD case from a scanned BERITA ACARA PDF",
         description:
-          'Accepts one scanned .pdf (max 10 pages). Pages are rendered at 300 DPI and read by the configured vision model. Inserts exactly one cod_records row from the case checklist: nominal_cod is row "Jumlah Kasus", paid_amount is row "Bayar", remaining_amount is row "Kekurangan Case", and status is derived (close when remaining_amount is 0, process otherwise). Bayar plus Kekurangan Case must equal Jumlah Kasus; a mismatch triggers one corrective re-read before the request is rejected. record_date is the incident date printed in the BA. The employee is resolved by the NIK Karyawan printed in the document, never by NIK KTP.',
+          'Accepts one scanned .pdf (max 10 pages). Pages are rendered at 300 DPI and read by the configured vision model. Inserts exactly one cod_records row from the case checklist: nominal_cod is row "Jumlah Kasus", paid_amount is row "Bayar", remaining_amount is row "Kekurangan Case", and status is derived (close when remaining_amount is 0, process otherwise). Bayar plus Kekurangan Case must equal Jumlah Kasus; a mismatch triggers one corrective re-read before the request is rejected. record_date is the incident date printed in the BA. The employee is resolved by the NIK Karyawan printed in the document, never by NIK KTP. The PDF is also saved to public/cod/<uuid>.pdf and the record is POSTed to SCRIPT_URL before the row is inserted; a rejected script POST returns 502 and leaves no row and no file.',
         requestBody: {
           required: true,
           content: {
@@ -103,7 +103,8 @@ export const openApiDocument = {
         },
         responses: {
           "201": {
-            description: "One cod_records row was inserted for the employee named in the PDF.",
+            description:
+              "One cod_records row was inserted for the employee named in the PDF, its PDF saved, and the record accepted by the script endpoint.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/CodImportResult" } } },
           },
           "400": {
@@ -124,15 +125,17 @@ export const openApiDocument = {
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
           "502": {
-            description: "The vision model call failed or returned unusable output.",
+            description:
+              "The vision model call failed or returned unusable output, or SCRIPT_URL rejected/failed the record POST.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
           "503": {
-            description: "COD_VISION_* environment variables are unset, or poppler-utils is missing.",
+            description:
+              "COD_VISION_* environment variables are unset, poppler-utils is missing, or SCRIPT_URL/SCRIPT_API_KEY is unset.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
           "504": {
-            description: "The vision model call timed out.",
+            description: "The vision model call or the script POST timed out.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
         },
@@ -165,7 +168,7 @@ export const openApiDocument = {
         tags: ["COD"],
         summary: "Update what is still owed on one COD record",
         description:
-          "Sets remaining_amount and re-derives status from it: close when remaining_amount is 0, process otherwise.",
+          "Sets remaining_amount and the optional process/lost status: close when remaining_amount is 0, otherwise the requested status (process by default).",
         requestBody: {
           required: true,
           content: {
@@ -186,7 +189,8 @@ export const openApiDocument = {
             },
           },
           "400": {
-            description: "Body is not JSON, lacks remainingAmount, or remainingAmount is out of range.",
+            description:
+              "Body is not JSON, lacks remainingAmount, remainingAmount is out of range, or status is not process or lost.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
           "404": {
@@ -322,7 +326,12 @@ export const openApiDocument = {
           nominalCod: { type: "string", nullable: true },
           paidAmount: { type: "string", nullable: true },
           remainingAmount: { type: "string", nullable: true },
-          status: { type: "string", enum: ["process", "close"] },
+          status: { type: "string", enum: ["process", "lost", "close"] },
+          fileName: {
+            type: "string",
+            nullable: true,
+            description: "Stored PDF file name under public/cod; null for rows without a saved PDF.",
+          },
         },
       },
       CodRecordEmployee: {
@@ -354,7 +363,7 @@ export const openApiDocument = {
           total: { type: "integer" },
           pageCount: { type: "integer" },
           nominalTotal: { type: "number", description: "Sum of nominal_cod over the filtered rows." },
-          statuses: { type: "array", items: { type: "string", enum: ["process", "close"] } },
+          statuses: { type: "array", items: { type: "string", enum: ["process", "lost", "close"] } },
         },
         required: ["records", "page", "pageSize", "total", "pageCount", "nominalTotal", "statuses"],
       },
@@ -375,6 +384,12 @@ export const openApiDocument = {
             maximum: 1000000000,
             description:
               "Rupiah still owed. The server derives status from it: close when 0, process otherwise.",
+          },
+          status: {
+            type: "string",
+            enum: ["process", "lost"],
+            description:
+              "Optional non-zero status. Ignored when remainingAmount is 0, which always derives close.",
           },
         },
         required: ["remainingAmount"],

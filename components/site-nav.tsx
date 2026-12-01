@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/import", label: "Impor XLSX" },
   { href: "/cod", label: "Ekstraksi COD" },
   { href: "/cod-records", label: "Catatan COD" },
+  { href: "/summary", label: "Ringkasan COD" },
 ] as const;
 
 export function SiteNav() {

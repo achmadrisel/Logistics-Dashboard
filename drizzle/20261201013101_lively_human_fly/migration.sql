@@ -1,0 +1,1 @@
+ALTER TYPE "cod_status" ADD VALUE 'lost';

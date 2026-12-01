@@ -10,6 +10,7 @@ export function useCodRecord(id: string) {
   const [pending, setPending] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [remainingValue, setRemainingValue] = useState("");
+  const [statusValue, setStatusValue] = useState<"process" | "lost">("process");
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveOk, setSaveOk] = useState(false);
@@ -24,6 +25,7 @@ export function useCodRecord(id: string) {
           setDetail(result.detail);
           setMessage(null);
           setRemainingValue(result.detail.codRecord.remainingAmount ?? "");
+          setStatusValue(result.detail.codRecord.status === "lost" ? "lost" : "process");
         } else {
           setMessage(result.message);
         }
@@ -52,7 +54,7 @@ export function useCodRecord(id: string) {
     }
 
     setSaving(true);
-    const result = await updateCodRecord(id, { remainingAmount: Number(remaining) });
+    const result = await updateCodRecord(id, { remainingAmount: Number(remaining), status: statusValue });
     setSaving(false);
 
     if (result.ok) {
@@ -73,6 +75,8 @@ export function useCodRecord(id: string) {
     message,
     remainingValue,
     setRemainingValue,
+    statusValue,
+    setStatusValue,
     saving,
     saveMessage,
     saveOk,

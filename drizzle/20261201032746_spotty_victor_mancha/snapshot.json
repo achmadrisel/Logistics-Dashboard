@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2ae5cf8b-9b5a-4b0b-b2b9-0d1bb9bf84e4",
+  "prevIds": [
+    "facfeea5-fb7a-43c3-bb3f-b08c1e91b9e7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cod_records",
+        "file_name"
+      ],
+      "writes": [
+        "s|col|public.cod_records.file_name",
+        "n|col|public.cod_records.file_name",
+        "e|col|public.cod_records.file_name"
+      ],
+      "reads": [
+        "n|tbl|public.cod_records",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cod_records",
+        "name": "file_name",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -32,6 +32,8 @@ export function CodRecordDetailPanel({ id }: { id: string }) {
     message,
     remainingValue,
     setRemainingValue,
+    statusValue,
+    setStatusValue,
     saving,
     saveMessage,
     saveOk,
@@ -76,6 +78,16 @@ export function CodRecordDetailPanel({ id }: { id: string }) {
             ["ID", codRecord.id],
           ]}
         />
+        {codRecord.fileName === null ? null : (
+          <a
+            href={`/cod/${codRecord.fileName}`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm underline underline-offset-4"
+          >
+            Buka PDF
+          </a>
+        )}
       </Card>
 
       <Card className="gap-4 p-5">
@@ -102,7 +114,22 @@ export function CodRecordDetailPanel({ id }: { id: string }) {
               onChange={(event) => setRemainingValue(event.target.value)}
             />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Status mengikuti sisa tagihan: process selama masih ada sisa, close saat sisa 0.
+              Sisa 0 otomatis menjadi close; selain itu process atau lost sesuai pilihan.
+            </p>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="cod-edit-status">Status</Label>
+            <select
+              id="cod-edit-status"
+              className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+              value={statusValue}
+              onChange={(event) => setStatusValue(event.target.value === "lost" ? "lost" : "process")}
+            >
+              <option value="process">Process</option>
+              <option value="lost">Lost</option>
+            </select>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Sisa 0 otomatis menjadi close. Pilih lost untuk kasus yang menggerus MF.
             </p>
           </div>
           <div>

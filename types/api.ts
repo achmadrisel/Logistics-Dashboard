@@ -79,7 +79,7 @@ export type EmergencyContact = {
   fullAddress: string | null;
 };
 
-export type CodStatus = "process" | "close";
+export type CodStatus = "process" | "lost" | "close";
 
 export type CodRecord = {
   id: string;
@@ -89,6 +89,7 @@ export type CodRecord = {
   paidAmount: string | null;
   remainingAmount: string | null;
   status: CodStatus;
+  fileName: string | null;
 };
 
 export type EmployeeDetail = {
@@ -133,3 +134,10 @@ export type CodRecordList = {
 };
 
 export type CodRecordDetail = { codRecord: CodRecord; employee: CodRecordEmployee };
+
+export type CodSummary = {
+  remainingTotal: number;
+  paidTotal: number;
+  lostCount: number;
+  processCount: number;
+};
