@@ -12,18 +12,21 @@ export const MASTER_EMPLOYEE = {
 } as const;
 
 export const MASTER_EMPLOYMENT = {
-  companyName: ["pt terkait"],
   employeeCode: ["nik karyawan"],
   jobTitle: ["jabatan"],
   employmentStatus: ["data karyawan aktif"],
   dateOfJoining: ["doj"],
   resignationDate: ["resign"],
-  dropPoint: ["dp"],
   placementCode: ["kode"],
   kpjNumber: ["no kpj bpjs"],
   simType: ["jenis sim"],
   simExpirationDate: ["masa aktif"],
   uniformSize: ["ukuran"],
+} as const;
+
+export const MASTER_COMPANY = {
+  companyName: ["pt terkait"],
+  companyCode: ["dp"],
 } as const;
 
 export const MASTER_BANK = {
@@ -98,15 +101,18 @@ export const EMPLOYEE_LIMITS = {
 } as const;
 
 export const EMPLOYMENT_LIMITS = {
-  companyName: 255,
   employeeCode: 100,
   jobTitle: 150,
   employmentStatus: 50,
-  dropPoint: 100,
   placementCode: 100,
   kpjNumber: 50,
   simType: 50,
   uniformSize: 20,
+} as const;
+
+export const COMPANY_LIMITS = {
+  companyName: 255,
+  companyCode: 100,
 } as const;
 
 export const BANK_LIMITS = {

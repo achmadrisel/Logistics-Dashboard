@@ -1,4 +1,12 @@
-import { date, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import { date, numeric, pgEnum, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+
+export const companies = pgTable("companies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  companyName: varchar("company_name", { length: 255 }),
+  companyCode: varchar("company_code", { length: 100 })
+    .notNull()
+    .unique("companies_company_code_unique"),
+});
 
 export const employees = pgTable("employees", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -28,13 +36,12 @@ export const employmentRecords = pgTable("employment_records", {
   employeeId: uuid("employee_id")
     .notNull()
     .references(() => employees.id, { onDelete: "cascade" }),
-  companyName: varchar("company_name", { length: 255 }),
+  companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
   employeeCode: varchar("employee_code", { length: 100 }),
   jobTitle: varchar("job_title", { length: 150 }),
   employmentStatus: varchar("employment_status", { length: 50 }),
   dateOfJoining: date("date_of_joining"),
   resignationDate: date("resignation_date"),
-  dropPoint: varchar("drop_point", { length: 100 }),
   placementCode: varchar("placement_code", { length: 100 }),
   kpjNumber: varchar("kpj_number", { length: 50 }),
   simType: varchar("sim_type", { length: 50 }),
@@ -63,4 +70,18 @@ export const emergencyContacts = pgTable("emergency_contacts", {
   relationship: varchar("relationship", { length: 100 }),
   phoneNumber: varchar("phone_number", { length: 30 }),
   fullAddress: text("full_address"),
+});
+
+export const codStatus = pgEnum("cod_status", ["process", "close"]);
+
+export const codRecords = pgTable("cod_records", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  employeeId: uuid("employee_id")
+    .notNull()
+    .references(() => employees.id, { onDelete: "cascade" }),
+  recordDate: date("record_date"),
+  nominalCod: numeric("nominal_cod"),
+  paidAmount: numeric("paid_amount"),
+  remainingAmount: numeric("remaining_amount"),
+  status: codStatus("status").notNull().default("process"),
 });

@@ -5,14 +5,14 @@ export const openApiDocument = {
     version: "1.0.0",
   },
   servers: [{ url: "/" }],
-  tags: [{ name: "Employees" }],
+  tags: [{ name: "Employees" }, { name: "COD" }],
   paths: {
     "/api/employees/import": {
       post: {
         tags: ["Employees"],
         summary: "Import employees from an XLSX workbook",
         description:
-          "Accepts one .xlsx upload. The master workbook creates employees with one employment record and one bank account each; the form and karyawan workbooks only fill still-null columns of employees whose NIK KTP already exists, and only insert an emergency contact when the employee has none.",
+          "Accepts one .xlsx upload. The master workbook upserts one company per DP value, then creates employees with one employment record (linked to that company) and one bank account each; the form and karyawan workbooks only fill still-null columns of employees whose NIK KTP already exists, and only insert an emergency contact when the employee has none.",
         requestBody: {
           required: true,
           content: {
@@ -38,6 +38,159 @@ export const openApiDocument = {
           },
           "500": {
             description: "Import failed; the transaction was rolled back.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+        },
+      },
+    },
+    "/api/cod-records": {
+      get: {
+        tags: ["COD"],
+        summary: "List COD records with their employee",
+        parameters: [
+          {
+            name: "q",
+            in: "query",
+            required: false,
+            description: "Case-insensitive substring matched against full name, NIK Karyawan, and NIK KTP.",
+            schema: { type: "string" },
+          },
+          {
+            name: "status",
+            in: "query",
+            required: false,
+            description: "Exact status match: process or close. Omit to include every status.",
+            schema: { type: "string" },
+          },
+          {
+            name: "page",
+            in: "query",
+            required: false,
+            description: "1-based page number. Page size is fixed at 25.",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "One page of COD records, the filtered totals, and the statuses in use.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/CodRecordList" } } },
+          },
+        },
+      },
+      post: {
+        tags: ["COD"],
+        summary: "Extract one COD case from a scanned BERITA ACARA PDF",
+        description:
+          'Accepts one scanned .pdf (max 10 pages). Pages are rendered at 300 DPI and read by the configured vision model. Inserts exactly one cod_records row from the case checklist: nominal_cod is row "Jumlah Kasus", paid_amount is row "Bayar", remaining_amount is row "Kekurangan Case", and status is derived (close when remaining_amount is 0, process otherwise). Bayar plus Kekurangan Case must equal Jumlah Kasus; a mismatch triggers one corrective re-read before the request is rejected. record_date is the incident date printed in the BA. The employee is resolved by the NIK Karyawan printed in the document, never by NIK KTP.',
+        requestBody: {
+          required: true,
+          content: {
+            "multipart/form-data": {
+              schema: {
+                type: "object",
+                required: ["file"],
+                properties: {
+                  file: { type: "string", format: "binary" },
+                  nikKaryawan: {
+                    type: "string",
+                    description:
+                      "Optional fallback employee number used only when the PDF NIK Karyawan matches no employee.",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "One cod_records row was inserted for the employee named in the PDF.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/CodImportResult" } } },
+          },
+          "400": {
+            description: "Missing file, not a PDF, unreadable PDF, or PDF could not be rendered.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "409": {
+            description: "A COD record for this employee, date and nominal already exists.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "413": {
+            description: "PDF is larger than 20 MB.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "422": {
+            description:
+              "PDF exceeds the 10-page limit, NIK Karyawan could not be read or matched, or the waybill rows do not sum to the printed total.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "502": {
+            description: "The vision model call failed or returned unusable output.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "503": {
+            description: "COD_VISION_* environment variables are unset, or poppler-utils is missing.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "504": {
+            description: "The vision model call timed out.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+        },
+      },
+    },
+    "/api/cod-records/{id}": {
+      parameters: [
+        {
+          name: "id",
+          in: "path",
+          required: true,
+          schema: { type: "string", format: "uuid" },
+        },
+      ],
+      get: {
+        tags: ["COD"],
+        summary: "Read one COD record with its employee",
+        responses: {
+          "200": {
+            description: "The COD record and its employee.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/CodRecordDetail" } } },
+          },
+          "404": {
+            description: "No COD record matches the id.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+        },
+      },
+      patch: {
+        tags: ["COD"],
+        summary: "Update what is still owed on one COD record",
+        description:
+          "Sets remaining_amount and re-derives status from it: close when remaining_amount is 0, process otherwise.",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": { schema: { $ref: "#/components/schemas/CodUpdateRequest" } },
+          },
+        },
+        responses: {
+          "200": {
+            description: "The updated COD record.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { codRecord: { $ref: "#/components/schemas/CodRecord" } },
+                  required: ["codRecord"],
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Body is not JSON, lacks remainingAmount, or remainingAmount is out of range.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "404": {
+            description: "No COD record matches the id.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
         },
@@ -112,6 +265,7 @@ export const openApiDocument = {
         properties: {
           id: { type: "string", format: "uuid" },
           employeeId: { type: "string", format: "uuid" },
+          companyId: { type: "string", format: "uuid", nullable: true },
           companyName: { type: "string", nullable: true, maxLength: 255 },
           employeeCode: { type: "string", nullable: true, maxLength: 100 },
           jobTitle: { type: "string", nullable: true, maxLength: 150 },
@@ -156,6 +310,98 @@ export const openApiDocument = {
           employmentRecords: { type: "array", items: { $ref: "#/components/schemas/EmploymentRecord" } },
           bankAccounts: { type: "array", items: { $ref: "#/components/schemas/BankAccount" } },
           emergencyContacts: { type: "array", items: { $ref: "#/components/schemas/EmergencyContact" } },
+          codRecords: { type: "array", items: { $ref: "#/components/schemas/CodRecord" } },
+        },
+      },
+      CodRecord: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          employeeId: { type: "string", format: "uuid" },
+          recordDate: { type: "string", format: "date", nullable: true },
+          nominalCod: { type: "string", nullable: true },
+          paidAmount: { type: "string", nullable: true },
+          remainingAmount: { type: "string", nullable: true },
+          status: { type: "string", enum: ["process", "close"] },
+        },
+      },
+      CodRecordEmployee: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          nikKaryawan: { type: "string", nullable: true, maxLength: 50 },
+          nikKtp: { type: "string", nullable: true, maxLength: 16 },
+          fullName: { type: "string", nullable: true, maxLength: 255 },
+        },
+        required: ["id"],
+      },
+      CodRecordWithEmployee: {
+        allOf: [
+          { $ref: "#/components/schemas/CodRecord" },
+          {
+            type: "object",
+            properties: { employee: { $ref: "#/components/schemas/CodRecordEmployee" } },
+            required: ["employee"],
+          },
+        ],
+      },
+      CodRecordList: {
+        type: "object",
+        properties: {
+          records: { type: "array", items: { $ref: "#/components/schemas/CodRecordWithEmployee" } },
+          page: { type: "integer" },
+          pageSize: { type: "integer" },
+          total: { type: "integer" },
+          pageCount: { type: "integer" },
+          nominalTotal: { type: "number", description: "Sum of nominal_cod over the filtered rows." },
+          statuses: { type: "array", items: { type: "string", enum: ["process", "close"] } },
+        },
+        required: ["records", "page", "pageSize", "total", "pageCount", "nominalTotal", "statuses"],
+      },
+      CodRecordDetail: {
+        type: "object",
+        properties: {
+          codRecord: { $ref: "#/components/schemas/CodRecord" },
+          employee: { $ref: "#/components/schemas/CodRecordEmployee" },
+        },
+        required: ["codRecord", "employee"],
+      },
+      CodUpdateRequest: {
+        type: "object",
+        properties: {
+          remainingAmount: {
+            type: "integer",
+            minimum: 0,
+            maximum: 1000000000,
+            description:
+              "Rupiah still owed. The server derives status from it: close when 0, process otherwise.",
+          },
+        },
+        required: ["remainingAmount"],
+        additionalProperties: false,
+      },
+      CodImportResult: {
+        type: "object",
+        properties: {
+          codRecord: { $ref: "#/components/schemas/CodRecord" },
+          employee: {
+            type: "object",
+            properties: {
+              id: { type: "string", format: "uuid" },
+              nikKaryawan: { type: "string", nullable: true, maxLength: 50 },
+              fullName: { type: "string", nullable: true, maxLength: 255 },
+            },
+          },
+          extracted: {
+            type: "object",
+            properties: {
+              totalCase: { type: "integer" },
+              paidAmount: { type: "integer" },
+              remainingAmount: { type: "integer" },
+              documentDate: { type: "string", format: "date" },
+              dropPoint: { type: "string", nullable: true },
+            },
+          },
         },
       },
       ImportSummary: {
@@ -165,6 +411,7 @@ export const openApiDocument = {
           sheet: { type: "string" },
           rowsRead: { type: "integer" },
           created: { type: "integer" },
+          companies: { type: "integer" },
           employmentRecords: { type: "integer" },
           bankAccounts: { type: "integer" },
           matched: { type: "integer" },

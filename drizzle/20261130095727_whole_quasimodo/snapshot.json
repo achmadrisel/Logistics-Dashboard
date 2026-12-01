@@ -1,0 +1,177 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c59ea0b8-8d7e-459b-83bc-3ebd59d4423a",
+  "prevIds": [
+    "e9408734-19b4-40d3-b953-6706a1f17ab7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "cod_status"
+      ],
+      "writes": [
+        "s|enum|public.cod_status",
+        "n|enum|public.cod_status",
+        "e|enum|public.cod_status",
+        "n|type|public.cod_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cod_records",
+        "paid_case_count"
+      ],
+      "writes": [
+        "s|col|public.cod_records.paid_case_count",
+        "n|col|public.cod_records.paid_case_count",
+        "s|col|public.cod_records.paid_amount",
+        "n|col|public.cod_records.paid_amount"
+      ],
+      "reads": [
+        "n|tbl|public.cod_records",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cod_records",
+        "remaining_cases"
+      ],
+      "writes": [
+        "s|col|public.cod_records.remaining_cases",
+        "n|col|public.cod_records.remaining_cases",
+        "s|col|public.cod_records.remaining_amount",
+        "n|col|public.cod_records.remaining_amount"
+      ],
+      "reads": [
+        "n|tbl|public.cod_records",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cod_records",
+        "paid_amount"
+      ],
+      "writes": [
+        "s|colprop|public.cod_records.paid_amount.type",
+        "s|colprop|public.cod_records.paid_amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.cod_records",
+        "n|sch|public",
+        "n|col|public.cod_records.paid_amount"
+      ],
+      "sqlHash": "162293fe78359143"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cod_records",
+        "remaining_amount"
+      ],
+      "writes": [
+        "s|colprop|public.cod_records.remaining_amount.type",
+        "s|colprop|public.cod_records.remaining_amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.cod_records",
+        "n|sch|public",
+        "n|col|public.cod_records.remaining_amount"
+      ],
+      "sqlHash": "c46f705cf68dddb5"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cod_records",
+        "status"
+      ],
+      "writes": [
+        "s|colprop|public.cod_records.status.notNull",
+        "s|colprop|public.cod_records.status.default",
+        "s|colprop|public.cod_records.status.type"
+      ],
+      "reads": [
+        "n|tbl|public.cod_records",
+        "n|sch|public",
+        "n|col|public.cod_records.status",
+        "n|enum|public.cod_status"
+      ],
+      "sqlHash": "c239b96ebeda2acc"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"cod_records\",\"paid_case_count\"]",
+      "set": {
+        "name": "paid_amount"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"cod_records\",\"remaining_cases\"]",
+      "set": {
+        "name": "remaining_amount"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cod_status",
+        "values": [
+          "process",
+          "close"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"cod_records\",\"paid_amount\"]",
+      "set": {
+        "type": "numeric"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"cod_records\",\"remaining_amount\"]",
+      "set": {
+        "type": "numeric"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"cod_records\",\"status\"]",
+      "set": {
+        "type": "cod_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "default": "'process'"
+      }
+    }
+  ]
+}

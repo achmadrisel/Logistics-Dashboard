@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 const COUNTS: { key: CountKey; label: string }[] = [
   { key: "rowsRead", label: "Baris dibaca" },
   { key: "created", label: "Karyawan baru" },
+  { key: "companies", label: "Perusahaan" },
   { key: "employmentRecords", label: "Data kepegawaian" },
   { key: "bankAccounts", label: "Rekening bank" },
   { key: "matched", label: "Cocok" },
@@ -21,6 +22,7 @@ type CountKey = keyof Pick<
   ImportSummary,
   | "rowsRead"
   | "created"
+  | "companies"
   | "employmentRecords"
   | "bankAccounts"
   | "matched"

@@ -1,4 +1,5 @@
 import type { EmployeeDetail, ImportSummary } from "@/types/api";
+import { NETWORK_MESSAGE, errorMessage, readJson } from "@/services/api-client";
 
 export type LookupKey = "nikKtp" | "nikKaryawan";
 
@@ -10,19 +11,6 @@ export const LOOKUP_LABELS: Record<LookupKey, string> = {
   nikKtp: "NIK KTP",
   nikKaryawan: "NIK Karyawan",
 };
-
-const NETWORK_MESSAGE = "Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.";
-
-async function readJson(response: Response): Promise<(Record<string, unknown> & { error?: unknown }) | null> {
-  return (await response.json().catch(() => null)) as
-    | (Record<string, unknown> & { error?: unknown })
-    | null;
-}
-
-function errorMessage(body: { error?: unknown } | null, status: number, fallback: string): string {
-  if (typeof body?.error === "string") return body.error;
-  return `${fallback} (HTTP ${status}).`;
-}
 
 export async function lookupEmployee(key: LookupKey, value: string): Promise<LookupResult> {
   let response: Response;

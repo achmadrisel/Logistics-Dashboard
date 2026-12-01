@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
-import { bankAccounts, emergencyContacts, employees, employmentRecords } from "@/db/schema";
+import { bankAccounts, codRecords, companies, emergencyContacts, employees, employmentRecords } from "@/db/schema";
 import { normalizeNik } from "@/services/import/excel";
 
 export const runtime = "nodejs";
@@ -32,16 +32,26 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json({ error: "Employee not found" }, { status: 404 });
   }
 
-  const [employmentRecordRows, bankAccountRows, emergencyContactRows] = await Promise.all([
-    db.select().from(employmentRecords).where(eq(employmentRecords.employeeId, employee.id)),
+  const [employmentRecordRows, bankAccountRows, emergencyContactRows, codRecordRows] = await Promise.all([
+    db
+      .select({ record: employmentRecords, company: companies })
+      .from(employmentRecords)
+      .leftJoin(companies, eq(employmentRecords.companyId, companies.id))
+      .where(eq(employmentRecords.employeeId, employee.id)),
     db.select().from(bankAccounts).where(eq(bankAccounts.employeeId, employee.id)),
     db.select().from(emergencyContacts).where(eq(emergencyContacts.employeeId, employee.id)),
+    db.select().from(codRecords).where(eq(codRecords.employeeId, employee.id)),
   ]);
 
   return Response.json({
     employee,
-    employmentRecords: employmentRecordRows,
+    employmentRecords: employmentRecordRows.map(({ record, company }) => ({
+      ...record,
+      companyName: company?.companyName ?? null,
+      dropPoint: company?.companyCode ?? null,
+    })),
     bankAccounts: bankAccountRows,
     emergencyContacts: emergencyContactRows,
+    codRecords: codRecordRows,
   });
 }

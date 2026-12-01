@@ -2,7 +2,7 @@ import type ExcelJS from "exceljs";
 import { eq, inArray } from "drizzle-orm";
 
 import { db } from "@/db";
-import { bankAccounts, emergencyContacts, employees, employmentRecords } from "@/db/schema";
+import { bankAccounts, companies, emergencyContacts, employees, employmentRecords } from "@/db/schema";
 import type { ImportSummary } from "@/types/api";
 
 import {
@@ -22,6 +22,7 @@ import {
 } from "./excel";
 import {
   BANK_LIMITS,
+  COMPANY_LIMITS,
   CONTACT_LIMITS,
   EMPLOYEE_LIMITS,
   EMPLOYMENT_LIMITS,
@@ -31,6 +32,7 @@ import {
   KARYAWAN_CONTACT,
   KARYAWAN_EMPLOYEE,
   MASTER_BANK,
+  MASTER_COMPANY,
   MASTER_EMPLOYEE,
   MASTER_EMPLOYMENT,
 } from "./mappings";
@@ -40,6 +42,7 @@ type FieldCells = Record<string, ExcelJS.Cell | undefined>;
 type EmployeeRow = typeof employees.$inferSelect;
 type EmployeeInsert = typeof employees.$inferInsert;
 type EmploymentInsert = typeof employmentRecords.$inferInsert;
+type CompanyInsert = typeof companies.$inferInsert;
 type BankInsert = typeof bankAccounts.$inferInsert;
 type ContactInsert = typeof emergencyContacts.$inferInsert;
 
@@ -87,7 +90,9 @@ function timestampOf(cell: ExcelJS.Cell | undefined): number {
 }
 
 function readingSpec(source: ImportSource): Candidates {
-  if (source === "master") return { ...MASTER_EMPLOYEE, ...MASTER_EMPLOYMENT, ...MASTER_BANK };
+  if (source === "master") {
+    return { ...MASTER_EMPLOYEE, ...MASTER_EMPLOYMENT, ...MASTER_BANK, ...MASTER_COMPANY };
+  }
   if (source === "form") {
     return { nikKtp: NIK_CANDIDATES, ...FORM_EMPLOYEE, ...FORM_CONTACT, ...FORM_BANK };
   }
@@ -119,6 +124,7 @@ export async function runImport(buffer: Buffer): Promise<ImportSummary> {
     sheet,
     rowsRead: 0,
     created: 0,
+    companies: 0,
     employmentRecords: 0,
     bankAccounts: 0,
     matched: 0,
@@ -178,6 +184,35 @@ export async function runImport(buffer: Buffer): Promise<ImportSummary> {
       const newRows = rows.filter((row) => !existingNiks.has(row.nik));
       summary.skippedExisting = rows.length - newRows.length;
 
+      const companyByCode = new Map<string, { companyCode: string; companyName: string | null }>();
+      for (const { cells } of newRows) {
+        const companyCode = textValue(cells.companyCode, COMPANY_LIMITS.companyCode);
+        if (companyCode === null) continue;
+        companyByCode.set(companyCode, {
+          companyCode,
+          companyName: textValue(cells.companyName, COMPANY_LIMITS.companyName),
+        });
+      }
+
+      const companyValues: CompanyInsert[] = [...companyByCode.values()];
+      for (const part of chunk(companyValues, 500)) {
+        const returned = await tx
+          .insert(companies)
+          .values(part)
+          .onConflictDoNothing({ target: companies.companyCode })
+          .returning({ id: companies.id });
+        summary.companies += returned.length;
+      }
+
+      const companiesByCode = new Map<string, string>();
+      for (const part of chunk([...companyByCode.keys()], 1000)) {
+        const found = await tx
+          .select({ id: companies.id, companyCode: companies.companyCode })
+          .from(companies)
+          .where(inArray(companies.companyCode, part));
+        for (const company of found) companiesByCode.set(company.companyCode, company.id);
+      }
+
       const cellsByNik = new Map(newRows.map((row) => [row.nik, row.cells]));
       const inserted: { id: string; nikKtp: string | null }[] = [];
       for (const part of chunk(newRows, 500)) {
@@ -202,15 +237,15 @@ export async function runImport(buffer: Buffer): Promise<ImportSummary> {
         const cells = nikKtp === null ? undefined : cellsByNik.get(nikKtp);
         if (!cells) continue;
 
+        const companyCode = textValue(cells.companyCode, COMPANY_LIMITS.companyCode);
         employmentValues.push({
           employeeId: id,
-          companyName: textValue(cells.companyName, EMPLOYMENT_LIMITS.companyName),
+          companyId: companyCode === null ? null : (companiesByCode.get(companyCode) ?? null),
           employeeCode: textValue(cells.employeeCode, EMPLOYMENT_LIMITS.employeeCode),
           jobTitle: textValue(cells.jobTitle, EMPLOYMENT_LIMITS.jobTitle),
           employmentStatus: textValue(cells.employmentStatus, EMPLOYMENT_LIMITS.employmentStatus),
           dateOfJoining: dateValue(cells.dateOfJoining),
           resignationDate: dateValue(cells.resignationDate),
-          dropPoint: textValue(cells.dropPoint, EMPLOYMENT_LIMITS.dropPoint),
           placementCode: textValue(cells.placementCode, EMPLOYMENT_LIMITS.placementCode),
           kpjNumber: textValue(cells.kpjNumber, EMPLOYMENT_LIMITS.kpjNumber),
           simType: textValue(cells.simType, EMPLOYMENT_LIMITS.simType),

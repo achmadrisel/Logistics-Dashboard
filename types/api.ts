@@ -3,6 +3,7 @@ export type ImportSummary = {
   sheet: string;
   rowsRead: number;
   created: number;
+  companies: number;
   employmentRecords: number;
   bankAccounts: number;
   matched: number;
@@ -42,12 +43,15 @@ export type Employee = {
 export type EmploymentRecord = {
   id: string;
   employeeId: string;
+  companyId: string | null;
+  /** Derived from `companies` on read. */
   companyName: string | null;
   employeeCode: string | null;
   jobTitle: string | null;
   employmentStatus: string | null;
   dateOfJoining: string | null;
   resignationDate: string | null;
+  /** Derived from `companies.companyCode` on read. */
   dropPoint: string | null;
   placementCode: string | null;
   kpjNumber: string | null;
@@ -75,9 +79,57 @@ export type EmergencyContact = {
   fullAddress: string | null;
 };
 
+export type CodStatus = "process" | "close";
+
+export type CodRecord = {
+  id: string;
+  employeeId: string;
+  recordDate: string | null;
+  nominalCod: string | null;
+  paidAmount: string | null;
+  remainingAmount: string | null;
+  status: CodStatus;
+};
+
 export type EmployeeDetail = {
   employee: Employee;
   employmentRecords: EmploymentRecord[];
   bankAccounts: BankAccount[];
   emergencyContacts: EmergencyContact[];
+  codRecords: CodRecord[];
 };
+
+export type CodImportResult = {
+  codRecord: CodRecord;
+  employee: { id: string; nikKaryawan: string | null; fullName: string | null };
+  extracted: {
+    totalCase: number;
+    paidAmount: number;
+    remainingAmount: number;
+    documentDate: string;
+    dropPoint: string | null;
+  };
+};
+
+export type CodRecordEmployee = {
+  id: string;
+  nikKaryawan: string | null;
+  nikKtp: string | null;
+  fullName: string | null;
+};
+
+export type CodRecordWithEmployee = CodRecord & { employee: CodRecordEmployee };
+
+export type CodRecordList = {
+  records: CodRecordWithEmployee[];
+  page: number;
+  pageSize: number;
+  total: number;
+  pageCount: number;
+  /** Sum of nominal_cod over the filtered rows, in rupiah. */
+  nominalTotal: number;
+  /** Distinct non-null status values present in cod_records. */
+  statuses: string[];
+};
+
+export type CodRecordDetail = { codRecord: CodRecord; employee: CodRecordEmployee };

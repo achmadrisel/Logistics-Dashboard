@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 const LINKS = [
   { href: "/dashboard", label: "Pencarian karyawan" },
   { href: "/import", label: "Impor XLSX" },
+  { href: "/cod", label: "Ekstraksi COD" },
+  { href: "/cod-records", label: "Catatan COD" },
 ] as const;
 
 export function SiteNav() {
