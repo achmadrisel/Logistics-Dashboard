@@ -141,6 +141,65 @@ export const openApiDocument = {
         },
       },
     },
+    "/api/cod-records/sync": {
+      post: {
+        tags: ["COD"],
+        summary: "Sync COD records from the Apps Script sheet",
+        description:
+          "Fetches the current sheet (or ?year=YYYY), matches rows to employees by NIK Karyawan then NIK KTP, and updates nominal_cod, paid_amount, remaining_amount, and status on each employee's latest record in the sheet year. ?dryRun=1 computes the changes without writing.",
+        parameters: [
+          {
+            name: "year",
+            in: "query",
+            required: false,
+            schema: { type: "integer", minimum: 2000, maximum: 2100 },
+          },
+          {
+            name: "dryRun",
+            in: "query",
+            required: false,
+            schema: { type: "string", enum: ["1"] },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Sync finished; counts, changed rows, and skipped-row issues.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    ok: { type: "boolean" },
+                    summary: { $ref: "#/components/schemas/CodSyncSummary" },
+                  },
+                  required: ["ok", "summary"],
+                },
+              },
+            },
+          },
+          "400": {
+            description: "The year parameter is not an integer between 2000 and 2100.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "409": {
+            description: "Another COD sync is already running.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "502": {
+            description: "The Apps Script GET failed or returned an unusable payload.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "503": {
+            description: "SCRIPT_URL or SCRIPT_API_KEY is unset.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "504": {
+            description: "The Apps Script GET timed out.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+        },
+      },
+    },
     "/api/cod-records/{id}": {
       parameters: [
         {
@@ -374,6 +433,47 @@ export const openApiDocument = {
           employee: { $ref: "#/components/schemas/CodRecordEmployee" },
         },
         required: ["codRecord", "employee"],
+      },
+      CodSyncSummary: {
+        type: "object",
+        properties: {
+          sheet: { type: "string", nullable: true },
+          year: { type: "integer", nullable: true },
+          fetched: { type: "integer" },
+          matched: { type: "integer" },
+          updated: { type: "integer" },
+          unchanged: { type: "integer" },
+          skipped: { type: "integer" },
+          missingRecords: { type: "integer" },
+          ambiguous: { type: "integer" },
+          dryRun: { type: "boolean" },
+          durationMs: { type: "integer" },
+          changes: {
+            type: "array",
+            items: { type: "object", additionalProperties: true },
+          },
+          issues: {
+            type: "array",
+            items: { type: "object", additionalProperties: true },
+          },
+          issuesTruncated: { type: "boolean" },
+        },
+        required: [
+          "sheet",
+          "year",
+          "fetched",
+          "matched",
+          "updated",
+          "unchanged",
+          "skipped",
+          "missingRecords",
+          "ambiguous",
+          "dryRun",
+          "durationMs",
+          "changes",
+          "issues",
+          "issuesTruncated",
+        ],
       },
       CodUpdateRequest: {
         type: "object",

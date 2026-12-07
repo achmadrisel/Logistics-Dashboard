@@ -8,8 +8,22 @@ import { Input } from "@/components/ui/input";
 import { formatDate, formatRupiah } from "@/utils/format";
 
 export function CodRecordList() {
-  const { q, setQ, status, setStatus, list, pending, message, handleSubmit, reset, goToPage } =
-    useCodRecordList();
+  const {
+    q,
+    setQ,
+    status,
+    setStatus,
+    list,
+    pending,
+    message,
+    syncing,
+    syncMessage,
+    syncError,
+    handleSubmit,
+    reset,
+    goToPage,
+    sync,
+  } = useCodRecordList();
 
   return (
     <div className="flex flex-col gap-4">
@@ -47,7 +61,30 @@ export function CodRecordList() {
         <Button type="button" variant="outline" onClick={reset}>
           Atur ulang
         </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={sync}
+          disabled={syncing || pending}
+        >
+          {syncing ? "Menyinkronkan…" : "Sinkronkan sekarang"}
+        </Button>
       </form>
+
+      {syncMessage !== null ? (
+        <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
+          {syncMessage}
+        </p>
+      ) : null}
+
+      {syncError !== null ? (
+        <div
+          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm leading-relaxed break-words text-destructive"
+          role="alert"
+        >
+          {syncError}
+        </div>
+      ) : null}
 
       {list !== null ? (
         <p className="text-sm text-muted-foreground">

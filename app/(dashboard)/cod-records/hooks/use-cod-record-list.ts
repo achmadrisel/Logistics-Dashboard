@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
-import { listCodRecords } from "@/services/cod-api";
+import { listCodRecords, syncCodRecords } from "@/services/cod-api";
 import type { CodRecordList } from "@/types/api";
 
 export function useCodRecordList() {
@@ -13,6 +13,10 @@ export function useCodRecordList() {
   const [list, setList] = useState<CodRecordList | null>(null);
   const [pending, setPending] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -37,7 +41,7 @@ export function useCodRecordList() {
     return () => {
       cancelled = true;
     };
-  }, [applied, page]);
+  }, [applied, page, reloadToken]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -60,6 +64,29 @@ export function useCodRecordList() {
     setPage(next);
   }
 
+  async function sync() {
+    setSyncing(true);
+    setSyncMessage(null);
+    setSyncError(null);
+
+    const result = await syncCodRecords();
+    setSyncing(false);
+
+    if (!result.ok) {
+      setSyncError(result.message);
+      return;
+    }
+
+    const { updated, unchanged, skipped } = result.summary;
+    setSyncMessage(
+      updated === 0
+        ? "Sudah sinkron. Tidak ada perubahan."
+        : `${updated} catatan diperbarui, ${unchanged} tidak berubah${skipped > 0 ? `, ${skipped} dilewati` : ""}.`,
+    );
+    setPending(true);
+    setReloadToken((value) => value + 1);
+  }
+
   return {
     q,
     setQ,
@@ -68,8 +95,12 @@ export function useCodRecordList() {
     list,
     pending,
     message,
+    syncing,
+    syncMessage,
+    syncError,
     handleSubmit,
     reset,
     goToPage,
+    sync,
   };
 }

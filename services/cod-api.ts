@@ -1,10 +1,17 @@
-import type { CodImportResult, CodRecord, CodRecordDetail, CodRecordList } from "@/types/api";
+import type {
+  CodImportResult,
+  CodRecord,
+  CodRecordDetail,
+  CodRecordList,
+  CodSyncSummary,
+} from "@/types/api";
 import { NETWORK_MESSAGE, errorMessage, readJson } from "@/services/api-client";
 
 export type CodExtractResult = { ok: true; result: CodImportResult } | { ok: false; message: string };
 export type CodListResult = { ok: true; list: CodRecordList } | { ok: false; message: string };
 export type CodDetailResult = { ok: true; detail: CodRecordDetail } | { ok: false; message: string };
 export type CodUpdateResult = { ok: true; codRecord: CodRecord } | { ok: false; message: string };
+export type CodSyncResult = { ok: true; summary: CodSyncSummary } | { ok: false; message: string };
 
 const NOT_FOUND = "Catatan COD tidak ditemukan.";
 
@@ -69,6 +76,24 @@ export async function getCodRecord(id: string): Promise<CodDetailResult> {
   if (response.status === 404) return { ok: false, message: NOT_FOUND };
 
   return { ok: false, message: errorMessage(payload, response.status, "Gagal memuat catatan COD") };
+}
+
+export async function syncCodRecords(): Promise<CodSyncResult> {
+  let response: Response;
+  try {
+    response = await fetch("/api/cod-records/sync", { method: "POST" });
+  } catch {
+    return { ok: false, message: NETWORK_MESSAGE };
+  }
+
+  const payload = await readJson(response);
+  const summary = payload?.summary;
+
+  if (response.ok && summary !== null && typeof summary === "object") {
+    return { ok: true, summary: summary as unknown as CodSyncSummary };
+  }
+
+  return { ok: false, message: errorMessage(payload, response.status, "Sinkronisasi COD gagal") };
 }
 
 export async function updateCodRecord(

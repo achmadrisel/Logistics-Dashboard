@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ilike, or, sql, sum, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, or, sql, sum, type SQL } from "drizzle-orm";
 
 import { db } from "@/db";
 import { codRecords, employees } from "@/db/schema";
@@ -16,6 +16,46 @@ const employeeColumns = {
   nikKtp: employees.nikKtp,
   fullName: employees.fullName,
 };
+
+const LOOKUP_CHUNK = 1000;
+
+export type EmployeeNikMatch = {
+  id: string;
+  nikKaryawan: string | null;
+  nikKtp: string | null;
+  fullName: string | null;
+};
+
+export async function findEmployeesByNikKeys(keys: string[]): Promise<EmployeeNikMatch[]> {
+  const unique = [...new Set(keys)];
+  if (unique.length === 0) return [];
+
+  const matches: EmployeeNikMatch[] = [];
+  for (let index = 0; index < unique.length; index += LOOKUP_CHUNK) {
+    const chunk = unique.slice(index, index + LOOKUP_CHUNK);
+    matches.push(
+      ...(await db
+        .select(employeeColumns)
+        .from(employees)
+        .where(or(inArray(employees.nikKaryawan, chunk), inArray(employees.nikKtp, chunk)))),
+    );
+  }
+  return matches;
+}
+
+export async function listCodRecordsByEmployeeIds(employeeIds: string[]): Promise<CodRecord[]> {
+  const unique = [...new Set(employeeIds)];
+  if (unique.length === 0) return [];
+
+  const records: CodRecord[] = [];
+  for (let index = 0; index < unique.length; index += LOOKUP_CHUNK) {
+    const chunk = unique.slice(index, index + LOOKUP_CHUNK);
+    records.push(
+      ...(await db.select().from(codRecords).where(inArray(codRecords.employeeId, chunk))),
+    );
+  }
+  return records;
+}
 
 export async function listCodRecords(filter: CodRecordFilter): Promise<CodRecordList> {
   const term = filter.q.trim().replace(/[%_\\]/g, "");

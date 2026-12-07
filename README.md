@@ -78,5 +78,22 @@ Generated files under `components/ui/` are managed by the CLI; do not hand-edit 
 
 - `GET /api/employees?nikKtp=…` or `?nikKaryawan=…`
 - `POST /api/employees/import` with an `.xlsx` file in the `file` field
+- `POST /api/cod-records/sync` — pull COD cases from the Apps Script sheet and update `cod_records`; optional `?year=2025`, `?dryRun=1`
+- `GET /api/cron/cod-sync` — protected daily trigger; requires `Authorization: Bearer $CRON_SECRET`
 - `GET /api/openapi` — OpenAPI document
 - `GET /api-docs` — Swagger UI
+
+## COD auto-sync
+
+The COD records list has a **Sinkronkan sekarang** button. It calls the Apps Script GET endpoint, matches each row to an employee by NIK Karyawan (falling back to NIK KTP), and updates `nominal_cod`, `paid_amount`, `remaining_amount`, and `status` on the employee's latest COD record in the sheet year.
+
+Daily schedule: **00:00 Asia/Jakarta**.
+
+- Single-instance self-hosted server: set `ENABLE_COD_SYNC_CRON=true`. `instrumentation.ts` starts `node-cron` with `timezone: "Asia/Jakarta"`.
+- Vercel/serverless or multiple instances: keep `ENABLE_COD_SYNC_CRON=false`, set `CRON_SECRET`, and configure a platform cron for `GET /api/cron/cod-sync` with that bearer token. Vercel Cron uses UTC: `0 17 * * *`.
+- System cron example:
+
+  ```cron
+  CRON_TZ=Asia/Jakarta
+  0 0 * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/cod-sync
+  ```

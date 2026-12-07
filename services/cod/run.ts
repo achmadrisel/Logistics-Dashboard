@@ -126,7 +126,7 @@ export async function runCodImport(
       bulan: monthName(extracted.documentDate),
       mitra: company?.companyName ?? "",
       kodeDp: company?.companyCode ?? "",
-      nik: employee.nikKtp ?? "",
+      nik: employee.nikKaryawan ?? "",
       nama: employee.fullName ?? "",
       tanggal: extracted.documentDate,
       nominalCod: extracted.totalCase,

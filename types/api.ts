@@ -141,3 +141,45 @@ export type CodSummary = {
   lostCount: number;
   processCount: number;
 };
+
+export type CodSyncIssue = {
+  row: number | null;
+  nik: string;
+  reason: string;
+  severity: "skip" | "warning";
+};
+
+export type CodSyncChange = {
+  codRecordId: string;
+  employeeId: string;
+  nik: string;
+  before: {
+    nominalCod: string | null;
+    paidAmount: string | null;
+    remainingAmount: string | null;
+    status: CodStatus;
+  };
+  after: {
+    nominalCod: string;
+    paidAmount: string;
+    remainingAmount: string;
+    status: CodStatus;
+  };
+};
+
+export type CodSyncSummary = {
+  sheet: string | null;
+  year: number | null;
+  fetched: number;
+  matched: number;
+  updated: number;
+  unchanged: number;
+  skipped: number;
+  missingRecords: number;
+  ambiguous: number;
+  dryRun: boolean;
+  durationMs: number;
+  changes: CodSyncChange[];
+  issues: CodSyncIssue[];
+  issuesTruncated: boolean;
+};
