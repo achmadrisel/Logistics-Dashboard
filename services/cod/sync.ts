@@ -11,6 +11,7 @@ import type {
 } from "@/types/api";
 
 import { CodSyncBusyError } from "./errors";
+import { normalizeDropPointCode } from "./drop-points";
 import {
   findEmployeesByNikKeys,
   listCodRecordsByEmployeeIds,
@@ -34,6 +35,7 @@ type PendingUpdate = {
     paidAmount: string;
     remainingAmount: string;
     status: CodStatus;
+    dropPointCode?: string;
   };
 };
 
@@ -325,15 +327,23 @@ export async function runCodSync(
       status: normalized.status,
     };
 
+    const dropPointCode = normalizeDropPointCode(item.raw.kodeDp);
+    const dropPointChanged =
+      dropPointCode !== null && target.record.dropPointCode !== dropPointCode;
+
     const changed =
       !sameMoney(before.nominalCod, nominal) ||
       !sameMoney(before.paidAmount, paid) ||
       !sameMoney(before.remainingAmount, remaining) ||
-      before.status !== after.status;
+      before.status !== after.status ||
+      dropPointChanged;
 
     if (!changed) continue;
 
-    updates.push({ id: target.record.id, values: after });
+    updates.push({
+      id: target.record.id,
+      values: dropPointChanged ? { ...after, dropPointCode } : after,
+    });
     if (changes.length < MAX_REPORTED) {
       changes.push({
         codRecordId: target.record.id,

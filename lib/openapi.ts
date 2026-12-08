@@ -63,6 +63,14 @@ export const openApiDocument = {
             schema: { type: "string" },
           },
           {
+            name: "region",
+            in: "query",
+            required: false,
+            description:
+              'Region slug (for example "kota-surabaya"), "unknown" for rows without a mapped region, or omit for all.',
+            schema: { type: "string" },
+          },
+          {
             name: "page",
             in: "query",
             required: false,
@@ -72,8 +80,13 @@ export const openApiDocument = {
         ],
         responses: {
           "200": {
-            description: "One page of COD records, the filtered totals, and the statuses in use.",
+            description:
+              "One page of COD records, the filtered totals, and the region facets with their record counts.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/CodRecordList" } } },
+          },
+          "400": {
+            description: "Unknown region slug.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
         },
       },
@@ -137,6 +150,35 @@ export const openApiDocument = {
           "504": {
             description: "The vision model call or the script POST timed out.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+        },
+      },
+    },
+    "/api/cod-records/summary": {
+      get: {
+        tags: ["COD"],
+        summary: "Summarize COD records per Kota/Kabupaten",
+        parameters: [
+          {
+            name: "q",
+            in: "query",
+            required: false,
+            description: "Case-insensitive substring matched against full name, NIK Karyawan, and NIK KTP.",
+            schema: { type: "string" },
+          },
+          {
+            name: "status",
+            in: "query",
+            required: false,
+            description: "Exact status match: process, lost, or close. Omit to include every status.",
+            schema: { type: "string" },
+          },
+        ],
+        responses: {
+          "200": {
+            description:
+              "Per-region metrics for the filtered rows plus the same metrics across every filtered row. Rows whose drop point has no mapped region are grouped under key \"unknown\".",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/CodRegionSummary" } } },
           },
         },
       },
@@ -391,6 +433,7 @@ export const openApiDocument = {
             nullable: true,
             description: "Stored PDF file name under public/cod; null for rows without a saved PDF.",
           },
+          dropPointCode: { type: "string", nullable: true, maxLength: 50 },
         },
       },
       CodRecordEmployee: {
@@ -408,8 +451,11 @@ export const openApiDocument = {
           { $ref: "#/components/schemas/CodRecord" },
           {
             type: "object",
-            properties: { employee: { $ref: "#/components/schemas/CodRecordEmployee" } },
-            required: ["employee"],
+            properties: {
+              employee: { $ref: "#/components/schemas/CodRecordEmployee" },
+              region: { type: "object", nullable: true, allOf: [{ $ref: "#/components/schemas/CodRegionRef" }] },
+            },
+            required: ["employee", "region"],
           },
         ],
       },
@@ -422,17 +468,76 @@ export const openApiDocument = {
           total: { type: "integer" },
           pageCount: { type: "integer" },
           nominalTotal: { type: "number", description: "Sum of nominal_cod over the filtered rows." },
-          statuses: { type: "array", items: { type: "string", enum: ["process", "lost", "close"] } },
+          regions: {
+            type: "array",
+            items: { $ref: "#/components/schemas/CodRegionFacet" },
+            description:
+              "Every region with its record count under the non-region filters; the Tanpa kota bucket comes last.",
+          },
         },
-        required: ["records", "page", "pageSize", "total", "pageCount", "nominalTotal", "statuses"],
+        required: ["records", "page", "pageSize", "total", "pageCount", "nominalTotal", "regions"],
       },
       CodRecordDetail: {
         type: "object",
         properties: {
           codRecord: { $ref: "#/components/schemas/CodRecord" },
           employee: { $ref: "#/components/schemas/CodRecordEmployee" },
+          region: { type: "object", nullable: true, allOf: [{ $ref: "#/components/schemas/CodRegionRef" }] },
         },
-        required: ["codRecord", "employee"],
+        required: ["codRecord", "employee", "region"],
+      },
+      CodRegionRef: {
+        type: "object",
+        description:
+          'Region of the record drop point. key is the region slug, or "unknown" for rows without a mapped region.',
+        properties: {
+          key: { type: "string" },
+          label: { type: "string" },
+        },
+        required: ["key", "label"],
+      },
+      CodRegionFacet: {
+        allOf: [
+          { $ref: "#/components/schemas/CodRegionRef" },
+          {
+            type: "object",
+            properties: { recordCount: { type: "integer" } },
+            required: ["recordCount"],
+          },
+        ],
+      },
+      CodRegionMetrics: {
+        type: "object",
+        properties: {
+          recordCount: { type: "integer" },
+          nominalTotal: { type: "number" },
+          paidTotal: { type: "number" },
+          remainingTotal: { type: "number" },
+          statusCounts: {
+            type: "object",
+            properties: {
+              process: { type: "integer" },
+              lost: { type: "integer" },
+              close: { type: "integer" },
+            },
+            required: ["process", "lost", "close"],
+          },
+        },
+        required: ["recordCount", "nominalTotal", "paidTotal", "remainingTotal", "statusCounts"],
+      },
+      CodRegionGroup: {
+        allOf: [
+          { $ref: "#/components/schemas/CodRegionRef" },
+          { $ref: "#/components/schemas/CodRegionMetrics" },
+        ],
+      },
+      CodRegionSummary: {
+        type: "object",
+        properties: {
+          groups: { type: "array", items: { $ref: "#/components/schemas/CodRegionGroup" } },
+          totals: { $ref: "#/components/schemas/CodRegionMetrics" },
+        },
+        required: ["groups", "totals"],
       },
       CodSyncSummary: {
         type: "object",

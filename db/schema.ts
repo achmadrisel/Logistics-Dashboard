@@ -1,4 +1,14 @@
-import { date, numeric, pgEnum, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  date,
+  index,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 
 export const companies = pgTable("companies", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -74,15 +84,44 @@ export const emergencyContacts = pgTable("emergency_contacts", {
 
 export const codStatus = pgEnum("cod_status", ["process", "lost", "close"]);
 
-export const codRecords = pgTable("cod_records", {
+export const regionType = pgEnum("region_type", ["kota", "kabupaten"]);
+
+export const regions = pgTable("regions", {
   id: uuid("id").primaryKey().defaultRandom(),
-  employeeId: uuid("employee_id")
-    .notNull()
-    .references(() => employees.id, { onDelete: "cascade" }),
-  recordDate: date("record_date"),
-  nominalCod: numeric("nominal_cod"),
-  paidAmount: numeric("paid_amount"),
-  remainingAmount: numeric("remaining_amount"),
-  status: codStatus("status").notNull().default("process"),
-  fileName: varchar("file_name", { length: 255 }),
+  slug: varchar("slug", { length: 120 }).notNull().unique("regions_slug_unique"),
+  label: varchar("label", { length: 150 }).notNull(),
+  type: regionType("type").notNull(),
+  name: varchar("name", { length: 120 }).notNull(),
+  province: varchar("province", { length: 120 }).notNull().default("Jawa Timur"),
 });
+
+export const dropPoints = pgTable(
+  "drop_points",
+  {
+    code: varchar("code", { length: 50 }).primaryKey(),
+    name: varchar("name", { length: 150 }),
+    kecamatan: varchar("kecamatan", { length: 120 }),
+    address: text("address"),
+    regionId: uuid("region_id").references(() => regions.id, { onDelete: "set null" }),
+  },
+  (table) => [index("drop_points_region_id_idx").on(table.regionId)],
+);
+
+export const codRecords = pgTable(
+  "cod_records",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    employeeId: uuid("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "cascade" }),
+    recordDate: date("record_date"),
+    nominalCod: numeric("nominal_cod"),
+    paidAmount: numeric("paid_amount"),
+    remainingAmount: numeric("remaining_amount"),
+    status: codStatus("status").notNull().default("process"),
+    fileName: varchar("file_name", { length: 255 }),
+    /** Snapshot of the case's `Kode DP`; never re-derived on read. */
+    dropPointCode: varchar("drop_point_code", { length: 50 }),
+  },
+  (table) => [index("cod_records_drop_point_code_idx").on(table.dropPointCode)],
+);

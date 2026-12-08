@@ -3,6 +3,7 @@ import type {
   CodRecord,
   CodRecordDetail,
   CodRecordList,
+  CodRegionSummary,
   CodSyncSummary,
 } from "@/types/api";
 import { NETWORK_MESSAGE, errorMessage, readJson } from "@/services/api-client";
@@ -12,6 +13,9 @@ export type CodListResult = { ok: true; list: CodRecordList } | { ok: false; mes
 export type CodDetailResult = { ok: true; detail: CodRecordDetail } | { ok: false; message: string };
 export type CodUpdateResult = { ok: true; codRecord: CodRecord } | { ok: false; message: string };
 export type CodSyncResult = { ok: true; summary: CodSyncSummary } | { ok: false; message: string };
+export type CodRegionSummaryResult =
+  | { ok: true; summary: CodRegionSummary }
+  | { ok: false; message: string };
 
 const NOT_FOUND = "Catatan COD tidak ditemukan.";
 
@@ -39,9 +43,15 @@ export async function extractCodPdf(file: File, nikKaryawan: string | null): Pro
 export async function listCodRecords(filter: {
   q: string;
   status: string;
+  region: string;
   page: number;
 }): Promise<CodListResult> {
-  const query = new URLSearchParams({ q: filter.q, status: filter.status, page: String(filter.page) });
+  const query = new URLSearchParams({
+    q: filter.q,
+    status: filter.status,
+    region: filter.region,
+    page: String(filter.page),
+  });
 
   let response: Response;
   try {
@@ -57,6 +67,31 @@ export async function listCodRecords(filter: {
   }
 
   return { ok: false, message: errorMessage(payload, response.status, "Gagal memuat catatan COD") };
+}
+
+export async function getCodRegionSummary(filter: {
+  q: string;
+  status: string;
+}): Promise<CodRegionSummaryResult> {
+  const query = new URLSearchParams({ q: filter.q, status: filter.status });
+
+  let response: Response;
+  try {
+    response = await fetch(`/api/cod-records/summary?${query}`);
+  } catch {
+    return { ok: false, message: NETWORK_MESSAGE };
+  }
+
+  const payload = await readJson(response);
+
+  if (response.ok && Array.isArray(payload?.groups)) {
+    return { ok: true, summary: payload as unknown as CodRegionSummary };
+  }
+
+  return {
+    ok: false,
+    message: errorMessage(payload, response.status, "Gagal memuat ringkasan per kota/kabupaten"),
+  };
 }
 
 export async function getCodRecord(id: string): Promise<CodDetailResult> {

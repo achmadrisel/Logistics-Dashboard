@@ -81,6 +81,10 @@ export type EmergencyContact = {
 
 export type CodStatus = "process" | "lost" | "close";
 
+/** Facet key used for COD rows whose drop point has no mapped region. */
+export const UNKNOWN_REGION_KEY = "unknown";
+export const UNKNOWN_REGION_LABEL = "Tanpa kota";
+
 export type CodRecord = {
   id: string;
   employeeId: string;
@@ -90,6 +94,8 @@ export type CodRecord = {
   remainingAmount: string | null;
   status: CodStatus;
   fileName: string | null;
+  /** Snapshot of the case's `Kode DP`; null when the sheet and master had none. */
+  dropPointCode: string | null;
 };
 
 export type EmployeeDetail = {
@@ -119,7 +125,26 @@ export type CodRecordEmployee = {
   fullName: string | null;
 };
 
-export type CodRecordWithEmployee = CodRecord & { employee: CodRecordEmployee };
+export type CodRegionRef = { key: string; label: string };
+
+export type CodRegionFacet = CodRegionRef & { recordCount: number };
+
+export type CodRegionMetrics = {
+  recordCount: number;
+  nominalTotal: number;
+  paidTotal: number;
+  remainingTotal: number;
+  statusCounts: Record<CodStatus, number>;
+};
+
+export type CodRegionGroup = CodRegionRef & CodRegionMetrics;
+
+export type CodRegionSummary = { groups: CodRegionGroup[]; totals: CodRegionMetrics };
+
+export type CodRecordWithEmployee = CodRecord & {
+  employee: CodRecordEmployee;
+  region: CodRegionRef | null;
+};
 
 export type CodRecordList = {
   records: CodRecordWithEmployee[];
@@ -129,11 +154,15 @@ export type CodRecordList = {
   pageCount: number;
   /** Sum of nominal_cod over the filtered rows, in rupiah. */
   nominalTotal: number;
-  /** Distinct non-null status values present in cod_records. */
-  statuses: string[];
+  /** Every region with its row count under the non-region filters, `Tanpa kota` last. */
+  regions: CodRegionFacet[];
 };
 
-export type CodRecordDetail = { codRecord: CodRecord; employee: CodRecordEmployee };
+export type CodRecordDetail = {
+  codRecord: CodRecord;
+  employee: CodRecordEmployee;
+  region: CodRegionRef | null;
+};
 
 export type CodSummary = {
   remainingTotal: number;

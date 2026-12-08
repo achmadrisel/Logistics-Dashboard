@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { UNKNOWN_REGION_LABEL } from "@/types/api";
 import { formatDate, formatRupiah } from "@/utils/format";
 
 type Entry = readonly [label: string, value: string | null];
@@ -75,6 +76,8 @@ export function CodRecordDetailPanel({ id }: { id: string }) {
             ["Dibayar", formatRupiah(codRecord.paidAmount)],
             ["Sisa tagihan", formatRupiah(codRecord.remainingAmount)],
             ["Status", codRecord.status],
+            ["Kota/Kabupaten", detail.region?.label ?? UNKNOWN_REGION_LABEL],
+            ["Kode DP", codRecord.dropPointCode],
             ["ID", codRecord.id],
           ]}
         />

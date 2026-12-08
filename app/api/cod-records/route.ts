@@ -1,6 +1,7 @@
 import { CodExtractionError } from "@/services/cod/errors";
-import { listCodRecords } from "@/services/cod/queries";
+import { findRegionIdBySlug, listCodRecords } from "@/services/cod/queries";
 import { runCodImport } from "@/services/cod/run";
+import { UNKNOWN_REGION_KEY } from "@/types/api";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -10,11 +11,24 @@ const MAX_BYTES = 20 * 1024 * 1024;
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const page = Number(url.searchParams.get("page") ?? "1");
+
+  const regionParam = url.searchParams.get("region") ?? "";
+  const regionUnknown = regionParam === UNKNOWN_REGION_KEY;
+  let regionId: string | null = null;
+  if (regionParam !== "" && !regionUnknown) {
+    regionId = await findRegionIdBySlug(regionParam);
+    if (regionId === null) {
+      return Response.json({ error: "Kota/kabupaten tidak dikenal." }, { status: 400 });
+    }
+  }
+
   return Response.json(
     await listCodRecords({
       q: url.searchParams.get("q") ?? "",
       status: url.searchParams.get("status") ?? "",
       page: Number.isFinite(page) ? Math.trunc(page) : 1,
+      regionId,
+      regionUnknown,
     }),
   );
 }

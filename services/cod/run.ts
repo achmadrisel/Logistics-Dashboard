@@ -5,6 +5,7 @@ import { codRecords, companies, employees, employmentRecords } from "@/db/schema
 import type { CodImportResult } from "@/types/api";
 
 import { CodExtractionError } from "./errors";
+import { normalizeDropPointCode } from "./drop-points";
 import { extractCodValues } from "./extract";
 import { renderPdfPages } from "./pdf";
 import { monthName, postCodRecord } from "./script";
@@ -139,6 +140,10 @@ export async function runCodImport(
 
   let inserted: typeof codRecords.$inferSelect;
   try {
+    const dropPointCode =
+      normalizeDropPointCode(extracted.dropPoint) ??
+      normalizeDropPointCode(company?.companyCode) ??
+      null;
     const [codRecord] = await db
       .insert(codRecords)
       .values({
@@ -149,6 +154,7 @@ export async function runCodImport(
         remainingAmount: String(extracted.remainingAmount),
         status: extracted.remainingAmount === 0 ? "close" : "process",
         fileName,
+        dropPointCode,
       })
       .returning();
     inserted = codRecord;
