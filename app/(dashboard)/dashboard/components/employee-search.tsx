@@ -1,6 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import { LOOKUP_LABELS } from "@/services/employee-api";
 
@@ -26,6 +27,18 @@ export function EmployeeSearch() {
     handleSubmit,
   } = useEmployeeLookup();
 
+  const ktpRef = useRef<HTMLInputElement>(null);
+  const karyawanRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const ktpValue = ktpRef.current?.value ?? "";
+    const karyawanValue = karyawanRef.current?.value ?? "";
+    if (ktpValue !== "" && nikKtp === "") setNikKtp(ktpValue);
+    if (karyawanValue !== "" && nikKaryawan === "") setNikKaryawan(karyawanValue);
+    // Hanya sinkronisasi nilai bawaan browser/pra-hidrasi saat mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const failureList = (tone: "warning" | "info") =>
     failures.map((failure) => (
       <Notice key={failure.key} tone={tone} className="mt-3">
@@ -46,6 +59,7 @@ export function EmployeeSearch() {
                 strokeWidth={1.75}
               />
               <Input
+                ref={ktpRef}
                 id="nik-ktp"
                 type="text"
                 inputMode="numeric"
@@ -66,6 +80,7 @@ export function EmployeeSearch() {
                 strokeWidth={1.75}
               />
               <Input
+                ref={karyawanRef}
                 id="nik-karyawan"
                 type="text"
                 autoComplete="off"
