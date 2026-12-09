@@ -1,19 +1,17 @@
-export type ImportSummary = {
-  source: "master" | "form" | "karyawan";
-  sheet: string;
-  rowsRead: number;
-  created: number;
+export type MasterSyncSummary = {
+  fetched: { master: number; site: number };
   companies: number;
-  employmentRecords: number;
-  bankAccounts: number;
-  matched: number;
+  created: number;
   updated: number;
-  emergencyContacts: number;
-  bankAccountsUpdated: number;
-  skippedExisting: number;
-  skippedUnmatched: number;
-  duplicateInFile: number;
+  employmentInserted: number;
+  employmentUpdated: number;
+  bankInserted: number;
+  bankUpdated: number;
+  contactsInserted: number;
+  contactsUpdated: number;
   invalidNik: number;
+  duplicateNik: number;
+  nikKaryawanConflicts: number;
   warnings: string[];
 };
 
@@ -123,6 +121,7 @@ export type CodRecordEmployee = {
   nikKaryawan: string | null;
   nikKtp: string | null;
   fullName: string | null;
+  phoneNumber: string | null;
 };
 
 export type CodRegionRef = { key: string; label: string };

@@ -7,37 +7,38 @@ export const openApiDocument = {
   servers: [{ url: "/" }],
   tags: [{ name: "Employees" }, { name: "COD" }],
   paths: {
-    "/api/employees/import": {
+    "/api/employees/sync": {
       post: {
         tags: ["Employees"],
-        summary: "Import employees from an XLSX workbook",
+        summary: "Synchronize employees from the master API",
         description:
-          "Accepts one .xlsx upload. The master workbook upserts one company per DP value, then creates employees with one employment record (linked to that company) and one bank account each; the form and karyawan workbooks only fill still-null columns of employees whose NIK KTP already exists, and only insert an emergency contact when the employee has none.",
-        requestBody: {
-          required: true,
-          content: {
-            "multipart/form-data": {
-              schema: {
-                type: "object",
-                required: ["file"],
-                properties: {
-                  file: { type: "string", format: "binary" },
+          "Fetches the master employee/site snapshot from EMPLOYEE_SYNC_URL and upserts companies by kodeDp and employees by NIK KTP. Fields owned by the API (name, NIK Karyawan, phone, KTP address, employment data, bank account, emergency contact phone/relationship) are overwritten, including with null. Rows absent from the payload are left untouched and nothing is deleted; columns the API does not expose are preserved.",
+        responses: {
+          "200": {
+            description: "Sync finished; counts and warnings are returned in the summary.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { ok: { type: "boolean" }, summary: { $ref: "#/components/schemas/MasterSyncSummary" } },
                 },
               },
             },
           },
-        },
-        responses: {
-          "200": {
-            description: "Import finished; skipped rows are reported in the counts.",
-            content: { "application/json": { schema: { $ref: "#/components/schemas/ImportSummary" } } },
+          "502": {
+            description: "The master API failed, timed out, or returned an invalid payload; nothing was written.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
-          "400": {
-            description: "Missing file, unreadable workbook, or unsupported sheet.",
+          "503": {
+            description: "EMPLOYEE_SYNC_URL is unset or invalid.",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
+          },
+          "504": {
+            description: "The master API request timed out.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
           "500": {
-            description: "Import failed; the transaction was rolled back.",
+            description: "Sync failed; the transaction was rolled back.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
         },
@@ -94,7 +95,7 @@ export const openApiDocument = {
         tags: ["COD"],
         summary: "Extract one COD case from a scanned BERITA ACARA PDF",
         description:
-          'Accepts one scanned .pdf (max 10 pages). Pages are rendered at 300 DPI and read by the configured vision model. Inserts exactly one cod_records row from the case checklist: nominal_cod is row "Jumlah Kasus", paid_amount is row "Bayar", remaining_amount is row "Kekurangan Case", and status is derived (close when remaining_amount is 0, process otherwise). Bayar plus Kekurangan Case must equal Jumlah Kasus; a mismatch triggers one corrective re-read before the request is rejected. record_date is the incident date printed in the BA. The employee is resolved by the NIK Karyawan printed in the document, never by NIK KTP. The PDF is also saved to public/cod/<uuid>.pdf and the record is POSTed to SCRIPT_URL before the row is inserted; a rejected script POST returns 502 and leaves no row and no file.',
+          'Accepts one scanned .pdf (max 10 pages). Pages are rendered at 300 DPI and read by the configured vision model. Inserts exactly one cod_records row from the case checklist: nominal_cod is row "Jumlah Kasus", paid_amount is row "Bayar", remaining_amount is row "Kekurangan Case", and status is derived (close when remaining_amount is 0, process otherwise). Bayar plus Kekurangan Case must equal Jumlah Kasus; a mismatch triggers one corrective re-read before the request is rejected. record_date is the incident date printed in the BA. The employee is resolved by the NIK Karyawan printed in the document, never by NIK KTP. The PDF is also saved to public/cod/<uuid>.pdf and the record is POSTed to COD_SCRIPT_URL before the row is inserted; a rejected script POST returns 502 and leaves no row and no file.',
         requestBody: {
           required: true,
           content: {
@@ -139,12 +140,12 @@ export const openApiDocument = {
           },
           "502": {
             description:
-              "The vision model call failed or returned unusable output, or SCRIPT_URL rejected/failed the record POST.",
+              "The vision model call failed or returned unusable output, or COD_SCRIPT_URL rejected/failed the record POST.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
           "503": {
             description:
-              "COD_VISION_* environment variables are unset, poppler-utils is missing, or SCRIPT_URL/SCRIPT_API_KEY is unset.",
+              "COD_VISION_* environment variables are unset, poppler-utils is missing, or COD_SCRIPT_URL/COD_SCRIPT_API_KEY is unset.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
           "504": {
@@ -232,7 +233,7 @@ export const openApiDocument = {
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
           "503": {
-            description: "SCRIPT_URL or SCRIPT_API_KEY is unset.",
+            description: "COD_SCRIPT_URL or COD_SCRIPT_API_KEY is unset.",
             content: { "application/json": { schema: { $ref: "#/components/schemas/Error" } } },
           },
           "504": {
@@ -443,6 +444,7 @@ export const openApiDocument = {
           nikKaryawan: { type: "string", nullable: true, maxLength: 50 },
           nikKtp: { type: "string", nullable: true, maxLength: 16 },
           fullName: { type: "string", nullable: true, maxLength: 255 },
+          phoneNumber: { type: "string", nullable: true, maxLength: 30 },
         },
         required: ["id"],
       },
@@ -624,24 +626,25 @@ export const openApiDocument = {
           },
         },
       },
-      ImportSummary: {
+      MasterSyncSummary: {
         type: "object",
         properties: {
-          source: { type: "string", enum: ["master", "form", "karyawan"] },
-          sheet: { type: "string" },
-          rowsRead: { type: "integer" },
-          created: { type: "integer" },
+          fetched: {
+            type: "object",
+            properties: { master: { type: "integer" }, site: { type: "integer" } },
+          },
           companies: { type: "integer" },
-          employmentRecords: { type: "integer" },
-          bankAccounts: { type: "integer" },
-          matched: { type: "integer" },
+          created: { type: "integer" },
           updated: { type: "integer" },
-          emergencyContacts: { type: "integer" },
-          bankAccountsUpdated: { type: "integer" },
-          skippedExisting: { type: "integer" },
-          skippedUnmatched: { type: "integer" },
-          duplicateInFile: { type: "integer" },
+          employmentInserted: { type: "integer" },
+          employmentUpdated: { type: "integer" },
+          bankInserted: { type: "integer" },
+          bankUpdated: { type: "integer" },
+          contactsInserted: { type: "integer" },
+          contactsUpdated: { type: "integer" },
           invalidNik: { type: "integer" },
+          duplicateNik: { type: "integer" },
+          nikKaryawanConflicts: { type: "integer" },
           warnings: { type: "array", items: { type: "string" } },
         },
       },

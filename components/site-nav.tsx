@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 const LINKS = [
   { href: "/dashboard", label: "Pencarian karyawan" },
-  { href: "/import", label: "Impor XLSX" },
+  { href: "/sync", label: "Sinkronisasi" },
   { href: "/cod", label: "Ekstraksi COD" },
   { href: "/cod-records", label: "Catatan COD" },
   { href: "/summary", label: "Ringkasan COD" },

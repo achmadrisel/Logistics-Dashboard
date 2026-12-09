@@ -34,6 +34,7 @@ const employeeColumns = {
   nikKaryawan: employees.nikKaryawan,
   nikKtp: employees.nikKtp,
   fullName: employees.fullName,
+  phoneNumber: employees.phoneNumber,
 };
 
 const LOOKUP_CHUNK = 1000;

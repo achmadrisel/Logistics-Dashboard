@@ -1,45 +1,43 @@
-import type { ImportSummary } from "@/types/api";
+import type { MasterSyncSummary } from "@/types/api";
 
 import { Card } from "@/components/ui/card";
 
 const COUNTS: { key: CountKey; label: string }[] = [
-  { key: "rowsRead", label: "Baris dibaca" },
-  { key: "created", label: "Karyawan baru" },
   { key: "companies", label: "Perusahaan" },
-  { key: "employmentRecords", label: "Data kepegawaian" },
-  { key: "bankAccounts", label: "Rekening bank" },
-  { key: "matched", label: "Cocok" },
-  { key: "updated", label: "Diperbarui" },
-  { key: "emergencyContacts", label: "Kontak darurat" },
-  { key: "bankAccountsUpdated", label: "Rekening diperbarui" },
-  { key: "skippedExisting", label: "Dilewati (sudah ada)" },
-  { key: "skippedUnmatched", label: "Dilewati (tidak cocok)" },
-  { key: "duplicateInFile", label: "Duplikat dalam file" },
+  { key: "created", label: "Karyawan baru" },
+  { key: "updated", label: "Karyawan diperbarui" },
+  { key: "employmentInserted", label: "Kepegawaian baru" },
+  { key: "employmentUpdated", label: "Kepegawaian diperbarui" },
+  { key: "bankInserted", label: "Rekening baru" },
+  { key: "bankUpdated", label: "Rekening diperbarui" },
+  { key: "contactsInserted", label: "Kontak darurat baru" },
+  { key: "contactsUpdated", label: "Kontak darurat diperbarui" },
   { key: "invalidNik", label: "NIK tidak valid" },
+  { key: "duplicateNik", label: "Duplikat NIK" },
+  { key: "nikKaryawanConflicts", label: "Konflik NIK Karyawan" },
 ];
 
 type CountKey = keyof Pick<
-  ImportSummary,
-  | "rowsRead"
-  | "created"
+  MasterSyncSummary,
   | "companies"
-  | "employmentRecords"
-  | "bankAccounts"
-  | "matched"
+  | "created"
   | "updated"
-  | "emergencyContacts"
-  | "bankAccountsUpdated"
-  | "skippedExisting"
-  | "skippedUnmatched"
-  | "duplicateInFile"
+  | "employmentInserted"
+  | "employmentUpdated"
+  | "bankInserted"
+  | "bankUpdated"
+  | "contactsInserted"
+  | "contactsUpdated"
   | "invalidNik"
+  | "duplicateNik"
+  | "nikKaryawanConflicts"
 >;
 
-export function ImportSummaryCard({ summary }: { summary: ImportSummary }) {
+export function SyncSummaryCard({ summary }: { summary: MasterSyncSummary }) {
   return (
     <Card className="mt-4 gap-4 p-4">
       <p className="text-sm text-muted-foreground">
-        {`Sumber: ${summary.source} · Sheet: ${summary.sheet} · ${summary.rowsRead} baris dibaca`}
+        {`Sumber: API · ${summary.fetched.master} karyawan · ${summary.fetched.site} site`}
       </p>
       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {COUNTS.map((count) => (

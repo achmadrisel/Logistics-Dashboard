@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UNKNOWN_REGION_LABEL, type CodStatus } from "@/types/api";
 import { formatDate, formatRupiah } from "@/utils/format";
+import { whatsappUrl } from "@/utils/whatsapp";
 
 const STATUS_OPTIONS: CodStatus[] = ["process", "lost", "close"];
 
@@ -184,37 +185,53 @@ export function CodRecordList() {
                   </tr>
                 </thead>
                 <tbody>
-                  {list.records.map((record) => (
-                    <tr key={record.id} className="border-t border-border/60">
-                      <td className="py-2 pr-3">{formatDate(record.recordDate) ?? "—"}</td>
-                      <td className="py-2 pr-3">
-                        {record.employee.fullName ?? "—"}
-                        <span className="block text-xs text-muted-foreground">
-                          {record.employee.nikKaryawan ?? "—"}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-3">
-                        {record.region?.label ?? UNKNOWN_REGION_LABEL}
-                        {record.dropPointCode === null ? null : (
+                  {list.records.map((record) => {
+                    const chatUrl = whatsappUrl(record.employee.phoneNumber);
+                    return (
+                      <tr key={record.id} className="border-t border-border/60">
+                        <td className="py-2 pr-3">{formatDate(record.recordDate) ?? "—"}</td>
+                        <td className="py-2 pr-3">
+                          {record.employee.fullName ?? "—"}
                           <span className="block text-xs text-muted-foreground">
-                            {record.dropPointCode}
+                            {record.employee.nikKaryawan ?? "—"}
                           </span>
-                        )}
-                      </td>
-                      <td className="py-2 pr-3">{formatRupiah(record.nominalCod) ?? "—"}</td>
-                      <td className="py-2 pr-3">{formatRupiah(record.paidAmount) ?? "—"}</td>
-                      <td className="py-2 pr-3">{formatRupiah(record.remainingAmount) ?? "—"}</td>
-                      <td className="py-2 pr-3">{record.status}</td>
-                      <td className="py-2">
-                        <Link
-                          href={`/cod-records/${record.id}`}
-                          className="underline underline-offset-4"
-                        >
-                          Detail
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="py-2 pr-3">
+                          {record.region?.label ?? UNKNOWN_REGION_LABEL}
+                          {record.dropPointCode === null ? null : (
+                            <span className="block text-xs text-muted-foreground">
+                              {record.dropPointCode}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2 pr-3">{formatRupiah(record.nominalCod) ?? "—"}</td>
+                        <td className="py-2 pr-3">{formatRupiah(record.paidAmount) ?? "—"}</td>
+                        <td className="py-2 pr-3">{formatRupiah(record.remainingAmount) ?? "—"}</td>
+                        <td className="py-2 pr-3">{record.status}</td>
+                        <td className="py-2">
+                          <div className="flex items-center gap-3">
+                            <Link
+                              href={`/cod-records/${record.id}`}
+                              className="underline underline-offset-4"
+                            >
+                              Detail
+                            </Link>
+                            {chatUrl === null ? null : (
+                              <Button
+                                asChild
+                                size="sm"
+                                className="bg-green-600 text-white hover:bg-green-700"
+                              >
+                                <a href={chatUrl} target="_blank" rel="noopener noreferrer">
+                                  WhatsApp
+                                </a>
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
