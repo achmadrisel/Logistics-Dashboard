@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import Link from "next/link";
 
 import type {
@@ -9,12 +8,11 @@ import type {
   EmploymentRecord,
 } from "@/types/api";
 
+import { StatusLabel } from "@/components/status-label";
+import { ValueList, type ValueEntry } from "@/components/value-list";
 import { formatDate, formatRupiah, formatTimestamp } from "@/utils/format";
-import { Card } from "@/components/ui/card";
 
-type Entry = readonly [label: string, value: string | null];
-
-function identityEntries(detail: EmployeeDetail): Entry[] {
+function identityEntries(detail: EmployeeDetail): ValueEntry[] {
   const { employee } = detail;
   return [
     ["Nama lengkap", employee.fullName],
@@ -39,7 +37,7 @@ function identityEntries(detail: EmployeeDetail): Entry[] {
   ];
 }
 
-function employmentEntries(record: EmploymentRecord): Entry[] {
+function employmentEntries(record: EmploymentRecord): ValueEntry[] {
   return [
     ["PT", record.companyName],
     ["Kode karyawan", record.employeeCode],
@@ -56,7 +54,7 @@ function employmentEntries(record: EmploymentRecord): Entry[] {
   ];
 }
 
-function bankEntries(account: BankAccount): Entry[] {
+function bankEntries(account: BankAccount): ValueEntry[] {
   return [
     ["Bank", account.bankName],
     ["No. rekening", account.accountNumber],
@@ -66,36 +64,13 @@ function bankEntries(account: BankAccount): Entry[] {
   ];
 }
 
-function contactEntries(contact: EmergencyContact): Entry[] {
+function contactEntries(contact: EmergencyContact): ValueEntry[] {
   return [
     ["Nama", contact.contactName],
     ["Hubungan", contact.relationship],
     ["No. telepon", contact.phoneNumber],
     ["Alamat", contact.fullAddress],
   ];
-}
-
-function codEntries(record: CodRecord): Entry[] {
-  return [
-    ["Tanggal", formatDate(record.recordDate)],
-    ["Nominal COD", formatRupiah(record.nominalCod)],
-    ["Dibayar", formatRupiah(record.paidAmount)],
-    ["Sisa tagihan", formatRupiah(record.remainingAmount)],
-    ["Status", record.status],
-  ];
-}
-
-function ValueList({ entries }: { entries: Entry[] }) {
-  return (
-    <dl className="grid grid-cols-[minmax(110px,160px)_1fr] gap-x-4 gap-y-1.5 text-sm leading-relaxed sm:grid-cols-[minmax(140px,200px)_1fr]">
-      {entries.map(([label, value]) => (
-        <Fragment key={label}>
-          <dt className="text-muted-foreground break-words">{label}</dt>
-          <dd className="break-words">{value === null || value === "" ? "—" : value}</dd>
-        </Fragment>
-      ))}
-    </dl>
-  );
 }
 
 function GroupedList<T>({
@@ -105,77 +80,101 @@ function GroupedList<T>({
 }: {
   items: T[];
   prefix: string;
-  toEntries: (item: T) => Entry[];
+  toEntries: (item: T) => ValueEntry[];
 }) {
   const showPrefix = items.length > 1;
   return (
-    <>
+    <div className="flex flex-col gap-4">
       {items.map((item, index) => (
         <div key={index} className="flex flex-col gap-2">
-          {showPrefix ? <p className="text-sm font-semibold">{`${prefix} ${index + 1}`}</p> : null}
+          {showPrefix ? (
+            <p className="text-xs font-semibold text-gray-700">{`${prefix} ${index + 1}`}</p>
+          ) : null}
           <ValueList entries={toEntries(item)} />
         </div>
       ))}
-    </>
+    </div>
   );
 }
+
+function CodRow({ record }: { record: CodRecord }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-gray-100 px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px]">
+        <span className="text-gray-700">{formatDate(record.recordDate) ?? "—"}</span>
+        <span className="text-gray-500">
+          COD <span className="font-semibold text-gray-900 tabular-nums">{formatRupiah(record.nominalCod)}</span>
+        </span>
+        <span className="text-gray-500">
+          Sisa <span className="font-semibold text-danger tabular-nums">{formatRupiah(record.remainingAmount)}</span>
+        </span>
+        <StatusLabel status={record.status} />
+      </div>
+      <Link
+        href={`/cod-records/${record.id}`}
+        className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+      >
+        Lihat catatan
+      </Link>
+    </li>
+  );
+}
+
+const BLOCK_TITLE = "text-xs font-semibold tracking-[0.08em] text-gray-500 uppercase";
 
 export function EmployeeDetailCard({ detail, title }: { detail: EmployeeDetail; title?: string }) {
   const { employmentRecords, bankAccounts, emergencyContacts, codRecords } = detail;
 
   return (
-    <Card className="mt-4 gap-5 p-5">
-      <h3 className="font-heading text-lg leading-snug font-semibold">
+    <article className="card-quiet mt-4 flex flex-col gap-6 p-5">
+      <h2 className="border-b border-gray-100 pb-3 text-xl leading-[1.3] font-semibold text-gray-900">
         {title ?? detail.employee.fullName ?? "Karyawan tanpa nama"}
-      </h3>
+      </h2>
 
       <section className="flex flex-col gap-2.5">
-        <h4 className="text-sm font-semibold">Identitas</h4>
+        <h3 className={BLOCK_TITLE}>Identitas</h3>
         <ValueList entries={identityEntries(detail)} />
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <h4 className="text-sm font-semibold">Kepegawaian</h4>
+        <h3 className={BLOCK_TITLE}>Kepegawaian</h3>
         {employmentRecords.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada data kepegawaian.</p>
+          <p className="text-[13px] text-muted-foreground">Belum ada data kepegawaian.</p>
         ) : (
           <GroupedList items={employmentRecords} prefix="Data kepegawaian" toEntries={employmentEntries} />
         )}
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <h4 className="text-sm font-semibold">Rekening bank</h4>
+        <h3 className={BLOCK_TITLE}>Rekening bank</h3>
         {bankAccounts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada data rekening bank.</p>
+          <p className="text-[13px] text-muted-foreground">Belum ada data rekening bank.</p>
         ) : (
           <GroupedList items={bankAccounts} prefix="Rekening" toEntries={bankEntries} />
         )}
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <h4 className="text-sm font-semibold">Kontak darurat</h4>
+        <h3 className={BLOCK_TITLE}>Kontak darurat</h3>
         {emergencyContacts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada data kontak darurat.</p>
+          <p className="text-[13px] text-muted-foreground">Belum ada data kontak darurat.</p>
         ) : (
           <GroupedList items={emergencyContacts} prefix="Kontak" toEntries={contactEntries} />
         )}
       </section>
 
       <section className="flex flex-col gap-2.5">
-        <h4 className="text-sm font-semibold">Catatan COD</h4>
+        <h3 className={BLOCK_TITLE}>Catatan COD</h3>
         {codRecords.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada catatan COD.</p>
+          <p className="text-[13px] text-muted-foreground">Belum ada catatan COD.</p>
         ) : (
-          codRecords.map((record) => (
-            <div key={record.id} className="flex flex-col gap-2">
-              <ValueList entries={codEntries(record)} />
-              <Link className="text-sm underline underline-offset-4" href={`/cod-records/${record.id}`}>
-                Lihat catatan COD
-              </Link>
-            </div>
-          ))
+          <ul className="flex flex-col gap-2">
+            {codRecords.map((record) => (
+              <CodRow key={record.id} record={record} />
+            ))}
+          </ul>
         )}
       </section>
-    </Card>
+    </article>
   );
 }

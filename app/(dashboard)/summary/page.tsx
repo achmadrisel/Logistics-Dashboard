@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { CodSummaryCards } from "./components/cod-summary-cards";
-import { PageHeader } from "@/components/page-header";
+import { Notice } from "@/components/notice";
+import { Panel } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import { getCodSummary } from "@/services/cod/queries";
 import type { CodSummary } from "@/types/api";
 
 export const metadata: Metadata = {
-  title: "Ringkasan COD · Dashboard Karyawan",
+  title: "Ringkasan COD",
 };
 
 export const dynamic = "force-dynamic";
@@ -20,21 +23,20 @@ export default async function SummaryPage() {
   }
 
   return (
-    <section className="flex flex-col gap-5 rounded-xl border border-border/60 p-6">
-      <PageHeader
-        title="Ringkasan COD"
-        description="Akumulasi seluruh catatan COD: sisa tanggungan, total pembayaran, porsi masing-masing, serta jumlah kasus lost dan process."
-      />
+    <Panel
+      title="Ringkasan COD"
+      description="Akumulasi seluruh catatan COD: sisa tanggungan, total pembayaran, porsi masing-masing, serta jumlah kasus gagal dan diproses."
+    >
       {summary === null ? (
-        <div
-          className="rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm leading-relaxed break-words text-destructive"
-          role="alert"
-        >
-          Gagal memuat ringkasan COD. Periksa koneksi basis data lalu muat ulang.
+        <div className="flex flex-col items-start gap-3">
+          <Notice>Gagal memuat ringkasan COD. Periksa koneksi basis data, lalu muat ulang.</Notice>
+          <Button asChild variant="outline">
+            <Link href="/summary">Muat ulang ringkasan</Link>
+          </Button>
         </div>
       ) : (
         <CodSummaryCards summary={summary} />
       )}
-    </section>
+    </Panel>
   );
 }

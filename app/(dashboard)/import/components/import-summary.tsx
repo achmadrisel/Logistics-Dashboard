@@ -1,6 +1,6 @@
 import type { ImportSummary } from "@/types/api";
 
-import { Card } from "@/components/ui/card";
+import { SubHeading } from "@/components/page-header";
 
 const COUNTS: { key: CountKey; label: string }[] = [
   { key: "rowsRead", label: "Baris dibaca" },
@@ -37,33 +37,38 @@ type CountKey = keyof Pick<
 
 export function ImportSummaryCard({ summary }: { summary: ImportSummary }) {
   return (
-    <Card className="mt-4 gap-4 p-4">
-      <p className="text-sm text-muted-foreground">
-        {`Sumber: ${summary.source} · Sheet: ${summary.sheet} · ${summary.rowsRead} baris dibaca`}
-      </p>
-      <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+    <section className="card-quiet flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-1">
+        <SubHeading>Ringkasan Impor</SubHeading>
+        <p className="text-[13px] text-muted-foreground">
+          {`Sumber: ${summary.source} · Sheet: ${summary.sheet} · ${summary.rowsRead} baris dibaca`}
+        </p>
+      </div>
+
+      <dl className="grid gap-x-8 sm:grid-cols-2">
         {COUNTS.map((count) => (
           <div
             key={count.key}
-            className="flex justify-between gap-3 border-b border-border/60 py-1.5"
+            className="flex items-baseline justify-between gap-3 border-b border-gray-100 py-2 last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
           >
-            <dt className="text-muted-foreground">{count.label}</dt>
-            <dd>{summary[count.key]}</dd>
+            <dt className="text-sm text-gray-700">{count.label}</dt>
+            <dd className="font-semibold text-gray-900 tabular-nums">{summary[count.key]}</dd>
           </div>
         ))}
       </dl>
+
       {summary.warnings.length > 0 ? (
-        <details className="mt-2 text-sm leading-relaxed">
-          <summary className="cursor-pointer font-semibold">
+        <details className="text-sm">
+          <summary className="flex h-9 items-center font-semibold text-gray-700">
             {`Peringatan (${summary.warnings.length})`}
           </summary>
-          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
+          <ul className="mt-1 flex list-disc flex-col gap-1 pl-5 text-[13px] text-muted-foreground">
             {summary.warnings.map((warning, index) => (
               <li key={index}>{warning}</li>
             ))}
           </ul>
         </details>
       ) : null}
-    </Card>
+    </section>
   );
 }

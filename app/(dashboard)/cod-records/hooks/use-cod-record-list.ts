@@ -49,8 +49,7 @@ export function useCodRecordList() {
   const [message, setMessage] = useState<string | null>(null);
   const [summary, setSummary] = useState<CodRegionSummary | null>(null);
   const [summaryMessage, setSummaryMessage] = useState<string | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
-  const [syncing, setSyncing] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);  const [syncing, setSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
 
@@ -210,5 +209,6 @@ export function useCodRecordList() {
     syncing,
     syncMessage,
     syncError,
+    reload: () => setReloadToken((value) => value + 1),
   };
 }

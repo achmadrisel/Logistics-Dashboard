@@ -181,8 +181,50 @@ export async function runImport(buffer: Buffer): Promise<ImportSummary> {
         for (const record of found) if (record.nikKtp !== null) existingNiks.add(record.nikKtp);
       }
 
-      const newRows = rows.filter((row) => !existingNiks.has(row.nik));
-      summary.skippedExisting = rows.length - newRows.length;
+      const candidateRows = rows.filter((row) => !existingNiks.has(row.nik));
+      summary.skippedExisting = rows.length - candidateRows.length;
+
+      const candidateNikKaryawans = [
+        ...new Set(
+          candidateRows
+            .map(({ cells }) => textValue(cells.nikKaryawan, EMPLOYEE_LIMITS.nikKaryawan))
+            .filter((value): value is string => value !== null),
+        ),
+      ];
+      const existingNikKaryawans = new Set<string>();
+      for (const part of chunk(candidateNikKaryawans, 1000)) {
+        const found = await tx
+          .select({ nikKaryawan: employees.nikKaryawan })
+          .from(employees)
+          .where(inArray(employees.nikKaryawan, part));
+        for (const record of found) {
+          if (record.nikKaryawan !== null) existingNikKaryawans.add(record.nikKaryawan);
+        }
+      }
+
+      const seenNikKaryawans = new Set<string>();
+      const newRows: typeof candidateRows = [];
+      for (const row of candidateRows) {
+        const nikKaryawan = textValue(row.cells.nikKaryawan, EMPLOYEE_LIMITS.nikKaryawan);
+        if (nikKaryawan !== null) {
+          if (existingNikKaryawans.has(nikKaryawan)) {
+            summary.skippedExisting += 1;
+            if (summary.warnings.length < MAX_WARNINGS) {
+              summary.warnings.push(`row ${row.row}: NIK Karyawan "${nikKaryawan}" already exists`);
+            }
+            continue;
+          }
+          if (seenNikKaryawans.has(nikKaryawan)) {
+            summary.duplicateInFile += 1;
+            if (summary.warnings.length < MAX_WARNINGS) {
+              summary.warnings.push(`row ${row.row}: duplicate NIK Karyawan "${nikKaryawan}" in file`);
+            }
+            continue;
+          }
+          seenNikKaryawans.add(nikKaryawan);
+        }
+        newRows.push(row);
+      }
 
       const companyByCode = new Map<string, { companyCode: string; companyName: string | null }>();
       for (const { cells } of newRows) {

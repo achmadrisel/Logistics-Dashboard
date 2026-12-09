@@ -1,54 +1,63 @@
 "use client";
 
+import { Info } from "lucide-react";
+
 import { useWorkbookImport } from "../hooks/use-workbook-import";
 import { ImportSummaryCard } from "./import-summary";
+import { FileDropzone } from "@/components/file-dropzone";
+import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+
+const ACCEPT =
+  ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 export function ImportPanel() {
   const { file, setFile, pending, result, handleSubmit } = useWorkbookImport();
 
   return (
-    <div className="flex flex-col gap-1">
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+    <div className="flex flex-col gap-5">
+      <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="workbook">File XLSX</Label>
-          <Input
-            id="workbook"
-            type="file"
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            className="h-auto py-1.5"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+          <Label id="workbook-label" htmlFor="workbook">
+            File XLSX
+          </Label>
+          <FileDropzone
+            inputId="workbook"
+            accept={ACCEPT}
+            file={file}
+            onFile={setFile}
+            helper="Format .xlsx · maks. 10 MB"
+            describedBy="workbook-label"
+            disabled={pending}
           />
-          <p className="text-xs leading-relaxed break-words text-muted-foreground">
-            {file?.name ?? "Belum ada file dipilih"}
-          </p>
         </div>
-        <div className="mt-2 flex gap-2">
-          <Button type="submit" size="lg" className="h-10 px-5" disabled={file === null || pending}>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" loading={pending} disabled={file === null}>
             {pending ? "Mengimpor…" : "Impor"}
           </Button>
+          <p className="note-info max-w-[42ch] flex-1">
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-600" strokeWidth={1.75} />
+            Impor file master (±10 MB) bisa memakan waktu sampai 30 detik.
+          </p>
         </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          Impor file master (±10 MB) bisa memakan waktu sampai 30 detik.
+
+        <p className="sr-only" role="status" aria-live="polite">
+          {pending ? "Mengimpor file…" : ""}
         </p>
       </form>
 
-      <p className="mt-3 min-h-6 text-sm text-muted-foreground" role="status" aria-live="polite">
-        {pending ? "Mengimpor file…" : ""}
-      </p>
+      {result !== null && !result.ok ? <Notice>{result.message}</Notice> : null}
 
-      {result !== null && !result.ok ? (
-        <div
-          className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm leading-relaxed break-words text-destructive"
-          role="alert"
-        >
-          {result.message}
+      {result !== null && result.ok ? (
+        <div className="flex flex-col gap-4">
+          <Notice tone="success" title="Impor berhasil">
+            {`${result.summary.rowsRead.toLocaleString("id-ID")} baris dibaca, ${(result.summary.skippedExisting + result.summary.skippedUnmatched).toLocaleString("id-ID")} baris dilewati.`}
+          </Notice>
+          <ImportSummaryCard summary={result.summary} />
         </div>
       ) : null}
-
-      {result !== null && result.ok ? <ImportSummaryCard summary={result.summary} /> : null}
     </div>
   );
 }

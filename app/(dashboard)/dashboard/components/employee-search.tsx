@@ -1,9 +1,12 @@
 "use client";
 
+import { Search } from "lucide-react";
+
 import { LOOKUP_LABELS } from "@/services/employee-api";
 
 import { EmployeeDetailCard } from "./employee-detail";
 import { useEmployeeLookup } from "../hooks/use-employee-lookup";
+import { Notice } from "@/components/notice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,81 +26,88 @@ export function EmployeeSearch() {
     handleSubmit,
   } = useEmployeeLookup();
 
+  const failureList = (tone: "warning" | "info") =>
+    failures.map((failure) => (
+      <Notice key={failure.key} tone={tone} className="mt-3">
+        {failure.message}
+      </Notice>
+    ));
+
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col">
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="nik-ktp">NIK KTP</Label>
-          <Input
-            id="nik-ktp"
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="16 digit NIK KTP"
-            value={nikKtp}
-            onChange={(event) => setNikKtp(event.target.value)}
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="nik-ktp">NIK KTP</Label>
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-gray-400"
+                strokeWidth={1.75}
+              />
+              <Input
+                id="nik-ktp"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder="16 digit NIK KTP"
+                className="pl-10"
+                value={nikKtp}
+                onChange={(event) => setNikKtp(event.target.value)}
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="nik-karyawan">NIK Karyawan</Label>
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-gray-400"
+                strokeWidth={1.75}
+              />
+              <Input
+                id="nik-karyawan"
+                type="text"
+                autoComplete="off"
+                placeholder="contoh: PL24298"
+                className="pl-10"
+                value={nikKaryawan}
+                onChange={(event) => setNikKaryawan(event.target.value)}
+              />
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="nik-karyawan">NIK Karyawan</Label>
-          <Input
-            id="nik-karyawan"
-            type="text"
-            autoComplete="off"
-            placeholder="contoh: PL24298"
-            value={nikKaryawan}
-            onChange={(event) => setNikKaryawan(event.target.value)}
-          />
-        </div>
-        <div className="mt-2 flex gap-2">
-          <Button type="submit" size="lg" className="h-10 px-5" disabled={pending || empty}>
+
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <Button type="submit" loading={pending} disabled={empty}>
             {pending ? "Mencari…" : "Cari"}
           </Button>
+          <p className="text-[13px] text-muted-foreground" role="status" aria-live="polite">
+            {searched ? "" : "Isi salah satu atau kedua kolom, lalu tekan Cari."}
+          </p>
         </div>
       </form>
 
-      <p className="mt-3 min-h-6 text-sm text-muted-foreground" role="status" aria-live="polite">
-        {searched ? "" : "Isi salah satu atau kedua kolom, lalu tekan Cari."}
-      </p>
-
-      {searched && successes.length === 0
-        ? failures.map((failure) => (
-            <div
-              key={failure.key}
-              className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-sm leading-relaxed text-destructive break-words"
-              role="alert"
-            >
-              {failure.message}
-            </div>
-          ))
-        : null}
+      {searched && successes.length === 0 ? failureList("warning") : null}
 
       {searched && successes.length === 1 ? <EmployeeDetailCard detail={successes[0].detail} /> : null}
 
-      {searched && successes.length === 1
-        ? failures.map((failure) => (
-            <div
-              key={failure.key}
-              className="mt-3 rounded-lg border border-amber-600/40 bg-amber-500/10 px-3.5 py-2.5 text-sm leading-relaxed text-amber-700 break-words dark:text-amber-400"
-            >
-              {failure.message}
-            </div>
-          ))
-        : null}
-
-      {sameEmployee ? <EmployeeDetailCard detail={successes[0].detail} /> : null}
+      {searched && successes.length === 1 ? failureList("warning") : null}
 
       {sameEmployee ? (
-        <div className="mt-3 rounded-lg border border-border bg-muted/50 px-3.5 py-2.5 text-sm leading-relaxed break-words">
-          NIK KTP dan NIK Karyawan menunjuk karyawan yang sama.
-        </div>
+        <>
+          <EmployeeDetailCard detail={successes[0].detail} />
+          <Notice tone="info" className="mt-3">
+            NIK KTP dan NIK Karyawan menunjuk karyawan yang sama.
+          </Notice>
+        </>
       ) : null}
 
       {searched && successes.length === 2 && !sameEmployee ? (
         <>
-          <div className="mt-3 rounded-lg border border-amber-600/40 bg-amber-500/10 px-3.5 py-2.5 text-sm leading-relaxed text-amber-700 break-words dark:text-amber-400">
+          <Notice tone="warning" className="mt-3">
             Kedua identitas menunjuk karyawan berbeda.
-          </div>
+          </Notice>
           {successes.map((success) => (
             <EmployeeDetailCard
               key={success.key}
