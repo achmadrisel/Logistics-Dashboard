@@ -85,15 +85,15 @@ Generated files under `components/ui/` are managed by the CLI; do not hand-edit 
 
 ## Employee sync
 
-The **Sinkronisasi** page pulls `GET $EMPLOYEE_SYNC_URL` (with `?apiKey=$EMPLOYEE_SYNC_KEY` when the key is set) and upserts companies by `kodeDp` and employees by `NIK KTP` in one transaction. Fields owned by the API are overwritten, including with null; rows absent from the payload are left alone and nothing is deleted. Bank branch columns and other fields the API does not carry are preserved.
+The **Sinkronisasi** page pulls `GET $EMPLOYEE_SYNC_URL` (with `$EMPLOYEE_SYNC_KEY` appended as the query parameter named by `EMPLOYEE_SYNC_KEY_PARAM`, default `apiKey`) and upserts companies by `kodeDp` and employees by `NIK KTP` in one transaction. Fields owned by the API are overwritten, including with null; rows absent from the payload are left alone and nothing is deleted. Bank branch columns and other fields the API does not carry are preserved.
 
 The XLSX import was removed. Personal-data columns the API does not expose (`email`, birth data, religion, education, domicile, family card, contact name/address) stay null unless the upstream API starts returning them.
 
-Required env: `EMPLOYEE_SYNC_URL`, plus `EMPLOYEE_SYNC_KEY` when the endpoint expects it.
+Required env: `EMPLOYEE_SYNC_URL`, plus `EMPLOYEE_SYNC_KEY` when the endpoint expects it. Fixed parameters such as `?action=data` go in the URL; the key parameter name is `EMPLOYEE_SYNC_KEY_PARAM`.
 
 ## COD auto-sync
 
-The COD records list has a **Sinkronkan sekarang** button. It calls the Apps Script GET endpoint, matches each row to an employee by NIK Karyawan (falling back to NIK KTP), and updates `nominal_cod`, `paid_amount`, `remaining_amount`, and `status` on the employee's latest COD record in the sheet year.
+The COD records list has a **Sinkronkan sekarang** button. It calls the Apps Script GET endpoint, matches each row to an employee by NIK Karyawan (falling back to NIK KTP), and updates `nominal_cod`, `paid_amount`, `remaining_amount`, and `status` on the employee's latest COD record in the sheet year. When the employee has no record in that year, the sync creates one with `record_date` taken from the row's `tanggal` (falling back to the first day of the sheet month, then 1 January when only the year is known); `file_name` stays empty. On existing records, `record_date` is overwritten from `tanggal` when the row provides one inside the sheet year; a `tanggal` from another year is ignored.
 
 Daily schedule: **00:00 Asia/Jakarta**.
 

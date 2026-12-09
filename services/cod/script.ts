@@ -35,6 +35,7 @@ export type CodCase = {
   nominalCod?: unknown;
   totalAngsuran?: unknown;
   status?: unknown;
+  tanggal?: unknown;
 };
 
 export type CodCasesResponse = {

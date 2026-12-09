@@ -200,6 +200,7 @@ export type CodSyncSummary = {
   year: number | null;
   fetched: number;
   matched: number;
+  created: number;
   updated: number;
   unchanged: number;
   skipped: number;

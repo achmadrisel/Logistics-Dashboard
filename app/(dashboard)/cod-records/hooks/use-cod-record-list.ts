@@ -177,11 +177,16 @@ export function useCodRecordList() {
       return;
     }
 
-    const { updated, unchanged, skipped } = result.summary;
+    const { created, updated, unchanged, skipped } = result.summary;
+    const parts: string[] = [];
+    if (created > 0) parts.push(`${created} catatan dibuat`);
+    if (updated > 0) parts.push(`${updated} catatan diperbarui`);
+    parts.push(`${unchanged} tidak berubah`);
+    if (skipped > 0) parts.push(`${skipped} dilewati`);
     setSyncMessage(
-      updated === 0
+      created === 0 && updated === 0
         ? "Sudah sinkron. Tidak ada perubahan."
-        : `${updated} catatan diperbarui, ${unchanged} tidak berubah${skipped > 0 ? `, ${skipped} dilewati` : ""}.`,
+        : `${parts.join(", ")}.`,
     );
     setReloadToken((value) => value + 1);
   }

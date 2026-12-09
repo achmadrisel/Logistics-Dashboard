@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { codRecords } from "@/db/schema";
@@ -35,8 +35,14 @@ type PendingUpdate = {
     paidAmount: string;
     remainingAmount: string;
     status: CodStatus;
+    recordDate?: string;
     dropPointCode?: string;
   };
+};
+
+type PendingInsert = {
+  values: typeof codRecords.$inferInsert & { employeeId: string };
+  exactDate: string | null;
 };
 
 function normalizeNik(value: unknown): string | null {
@@ -122,6 +128,71 @@ function selectTarget(
   }
 
   return null;
+}
+
+const MONTH_NUMBERS = new Map<string, number>([
+  ["januari", 1], ["january", 1], ["jan", 1],
+  ["februari", 2], ["february", 2], ["feb", 2],
+  ["maret", 3], ["march", 3], ["mar", 3],
+  ["april", 4], ["apr", 4],
+  ["mei", 5], ["may", 5],
+  ["juni", 6], ["june", 6], ["jun", 6],
+  ["juli", 7], ["july", 7], ["jul", 7],
+  ["agustus", 8], ["august", 8], ["agu", 8], ["aug", 8],
+  ["september", 9], ["sep", 9], ["sept", 9],
+  ["oktober", 10], ["october", 10], ["okt", 10], ["oct", 10],
+  ["november", 11], ["nov", 11],
+  ["desember", 12], ["december", 12], ["des", 12], ["dec", 12],
+]);
+
+function monthNumber(value: unknown): number | null {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 12) return value;
+  if (typeof value !== "string") return null;
+  const text = value.trim().toLowerCase();
+  if (text === "") return null;
+  if (/^\d{1,2}$/.test(text)) {
+    const parsed = Number(text);
+    return parsed >= 1 && parsed <= 12 ? parsed : null;
+  }
+  return MONTH_NUMBERS.get(text) ?? MONTH_NUMBERS.get(text.slice(0, 3)) ?? null;
+}
+
+function isoDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/.exec(value.trim());
+  if (match === null) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    return null;
+  }
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * The sheet's tanggal, only when it is a valid date inside the sheet year. Keeping it inside the
+ * year matters: selectTarget matches by record year, so a drifted date would be re-inserted on
+ * every sync.
+ */
+function exactDateFor(raw: CodCase, sheetYear: number | null): string | null {
+  const exact = isoDate(raw.tanggal);
+  if (exact === null) return null;
+  if (sheetYear !== null && Number(exact.slice(0, 4)) !== sheetYear) return null;
+  return exact;
+}
+
+/** Creation date: the sheet's tanggal, else the first day of the sheet month, else 1 January. */
+function recordDateFor(raw: CodCase, sheetYear: number | null): string | null {
+  const exact = exactDateFor(raw, sheetYear);
+  if (exact !== null) return exact;
+  if (sheetYear === null) return null;
+  const month = monthNumber(raw.bulan);
+  return month === null
+    ? `${sheetYear}-01-01`
+    : `${sheetYear}-${String(month).padStart(2, "0")}-01`;
 }
 
 function normalizeStatus(
@@ -279,6 +350,7 @@ export async function runCodSync(
   }
 
   const updates: PendingUpdate[] = [];
+  const inserts: PendingInsert[] = [];
   const changes: CodSyncChange[] = [];
 
   for (const item of singles) {
@@ -293,33 +365,15 @@ export async function runCodSync(
       continue;
     }
 
-    const target = selectTarget(recordsByEmployee.get(item.employee.id) ?? [], sheetYear);
-    if (target === null) {
-      missingRecords += 1;
-      addIssue(
-        item.row,
-        item.nik,
-        sheetYear === null ? "no_record" : `no_record_in_${sheetYear}`,
-        "skip",
-      );
-      continue;
-    }
-    matched += 1;
-
-    if (target.warning !== null) addIssue(item.row, item.nik, target.warning, "warning");
-
     const remaining = Math.max(0, nominal - paid);
     if (paid > nominal) addIssue(item.row, item.nik, "paid_exceeds_nominal", "warning");
 
     const normalized = normalizeStatus(item.raw.status, remaining);
     if (normalized.warning !== null) addIssue(item.row, item.nik, normalized.warning, "warning");
 
-    const before = {
-      nominalCod: target.record.nominalCod,
-      paidAmount: target.record.paidAmount,
-      remainingAmount: target.record.remainingAmount,
-      status: target.record.status,
-    };
+    const dropPointCode = normalizeDropPointCode(item.raw.kodeDp);
+    const exactDate = exactDateFor(item.raw, sheetYear);
+    const recordDate = recordDateFor(item.raw, sheetYear);
     const after = {
       nominalCod: String(nominal),
       paidAmount: String(paid),
@@ -327,23 +381,51 @@ export async function runCodSync(
       status: normalized.status,
     };
 
-    const dropPointCode = normalizeDropPointCode(item.raw.kodeDp);
+    const target = selectTarget(recordsByEmployee.get(item.employee.id) ?? [], sheetYear);
+    if (target === null) {
+      missingRecords += 1;
+      matched += 1;
+      inserts.push({
+        values: {
+          employeeId: item.employee.id,
+          recordDate,
+          ...after,
+          dropPointCode: dropPointCode ?? null,
+        },
+        exactDate,
+      });
+      continue;
+    }
+    matched += 1;
+
+    if (target.warning !== null) addIssue(item.row, item.nik, target.warning, "warning");
+
+    const before = {
+      nominalCod: target.record.nominalCod,
+      paidAmount: target.record.paidAmount,
+      remainingAmount: target.record.remainingAmount,
+      status: target.record.status,
+    };
+
     const dropPointChanged =
       dropPointCode !== null && target.record.dropPointCode !== dropPointCode;
+    // The sheet date wins when present, so corrections (and first-of-month placeholders) are replaced.
+    const dateChanged = exactDate !== null && target.record.recordDate !== exactDate;
 
     const changed =
       !sameMoney(before.nominalCod, nominal) ||
       !sameMoney(before.paidAmount, paid) ||
       !sameMoney(before.remainingAmount, remaining) ||
       before.status !== after.status ||
-      dropPointChanged;
+      dropPointChanged ||
+      dateChanged;
 
     if (!changed) continue;
 
-    updates.push({
-      id: target.record.id,
-      values: dropPointChanged ? { ...after, dropPointCode } : after,
-    });
+    const values: PendingUpdate["values"] = { ...after };
+    if (dropPointChanged && dropPointCode !== null) values.dropPointCode = dropPointCode;
+    if (dateChanged && exactDate !== null) values.recordDate = exactDate;
+    updates.push({ id: target.record.id, values });
     if (changes.length < MAX_REPORTED) {
       changes.push({
         codRecordId: target.record.id,
@@ -355,12 +437,76 @@ export async function runCodSync(
     }
   }
 
-  if (!dryRun && updates.length > 0) {
+  let created = dryRun ? inserts.length : 0;
+  let updated = updates.length;
+
+  if (!dryRun && (updates.length > 0 || inserts.length > 0)) {
     await db.transaction(async (tx) => {
       const lock = (await tx.execute(
         sql`select pg_try_advisory_xact_lock(hashtext('cod_records_sync')) as locked`,
       )) as unknown as { rows?: { locked?: boolean }[] };
       if (lock.rows?.[0]?.locked !== true) throw new CodSyncBusyError();
+
+      if (inserts.length > 0) {
+        // Re-check under the lock: another sync may have created the row while this one fetched.
+        const employeeIds = [...new Set(inserts.map((insert) => insert.values.employeeId))];
+        const existingByEmployee = new Map<string, CodRecord[]>();
+        for (let index = 0; index < employeeIds.length; index += 500) {
+          const part = employeeIds.slice(index, index + 500);
+          const found = await tx
+            .select()
+            .from(codRecords)
+            .where(inArray(codRecords.employeeId, part));
+          for (const record of found) {
+            const group = existingByEmployee.get(record.employeeId);
+            if (group === undefined) existingByEmployee.set(record.employeeId, [record]);
+            else group.push(record);
+          }
+        }
+
+        const pending: PendingInsert[] = [];
+        for (const insert of inserts) {
+          const target = selectTarget(existingByEmployee.get(insert.values.employeeId) ?? [], sheetYear);
+          if (target === null) {
+            pending.push(insert);
+            continue;
+          }
+          const values = {
+            nominalCod: insert.values.nominalCod,
+            paidAmount: insert.values.paidAmount,
+            remainingAmount: insert.values.remainingAmount,
+            status: insert.values.status,
+          } as PendingUpdate["values"];
+          const dropPointChanged =
+            insert.values.dropPointCode !== null &&
+            target.record.dropPointCode !== insert.values.dropPointCode;
+          if (dropPointChanged && insert.values.dropPointCode !== null) {
+            values.dropPointCode = insert.values.dropPointCode;
+          }
+          const dateChanged =
+            insert.exactDate !== null && target.record.recordDate !== insert.exactDate;
+          if (dateChanged && insert.exactDate !== null) values.recordDate = insert.exactDate;
+          const changed =
+            !sameMoney(target.record.nominalCod, Number(insert.values.nominalCod)) ||
+            !sameMoney(target.record.paidAmount, Number(insert.values.paidAmount)) ||
+            !sameMoney(target.record.remainingAmount, Number(insert.values.remainingAmount)) ||
+            target.record.status !== insert.values.status ||
+            dropPointChanged ||
+            dateChanged;
+          if (!changed) continue;
+          await tx.update(codRecords).set(values).where(eq(codRecords.id, target.record.id));
+          updated += 1;
+        }
+
+        for (let index = 0; index < pending.length; index += 500) {
+          const part = pending.slice(index, index + 500);
+          const inserted = await tx
+            .insert(codRecords)
+            .values(part.map((insert) => insert.values))
+            .returning({ id: codRecords.id });
+          created += inserted.length;
+        }
+      }
 
       for (const update of updates) {
         await tx.update(codRecords).set(update.values).where(eq(codRecords.id, update.id));
@@ -373,8 +519,9 @@ export async function runCodSync(
     year: sheetYear,
     fetched: payload.data.length,
     matched,
-    updated: updates.length,
-    unchanged: matched - updates.length,
+    created,
+    updated,
+    unchanged: matched - updated - created,
     skipped,
     missingRecords,
     ambiguous,

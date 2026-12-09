@@ -143,7 +143,7 @@ async function fetchPayload(): Promise<SyncPayload> {
   }
 
   const apiKey = process.env.EMPLOYEE_SYNC_KEY?.trim();
-  if (apiKey) url.searchParams.set("apiKey", apiKey);
+  if (apiKey) url.searchParams.set(process.env.EMPLOYEE_SYNC_KEY_PARAM?.trim() || "apiKey", apiKey);
 
   let response: Response;
   try {
@@ -170,7 +170,14 @@ async function fetchPayload(): Promise<SyncPayload> {
   try {
     parsed = JSON.parse(body);
   } catch {
-    throw new MasterSyncError("Sync GET returned invalid JSON", 502);
+    const contentType = response.headers.get("content-type") ?? "";
+    const looksHtml = /^\s*</.test(body) || contentType.includes("text/html");
+    throw new MasterSyncError(
+      looksHtml
+        ? "Sync GET returned an HTML page instead of JSON. Point EMPLOYEE_SYNC_URL at the JSON endpoint, not the web app UI."
+        : "Sync GET returned invalid JSON",
+      502,
+    );
   }
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new MasterSyncError("Sync GET returned an unexpected payload", 502);

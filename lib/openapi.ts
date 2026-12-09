@@ -189,7 +189,7 @@ export const openApiDocument = {
         tags: ["COD"],
         summary: "Sync COD records from the Apps Script sheet",
         description:
-          "Fetches the current sheet (or ?year=YYYY), matches rows to employees by NIK Karyawan then NIK KTP, and updates nominal_cod, paid_amount, remaining_amount, and status on each employee's latest record in the sheet year. ?dryRun=1 computes the changes without writing.",
+          "Fetches the current sheet (or ?year=YYYY), matches rows to employees by NIK Karyawan then NIK KTP, and updates nominal_cod, paid_amount, remaining_amount, and status on each employee's latest record in the sheet year; when no record exists for that year it creates one with record_date taken from the row's tanggal (falling back to the first day of the sheet month, then 1 January when only the year is known); on existing records the date is overwritten from tanggal when it is present and inside the sheet year. ?dryRun=1 computes the changes without writing.",
         parameters: [
           {
             name: "year",
@@ -548,6 +548,7 @@ export const openApiDocument = {
           year: { type: "integer", nullable: true },
           fetched: { type: "integer" },
           matched: { type: "integer" },
+          created: { type: "integer" },
           updated: { type: "integer" },
           unchanged: { type: "integer" },
           skipped: { type: "integer" },
