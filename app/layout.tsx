@@ -16,13 +16,13 @@ export const metadata: Metadata = {
     template: "%s · Dashboard Karyawan",
   },
   description:
-    "Dashboard karyawan PT Shelter Indonesia Gemilang: pencarian, impor XLSX, ekstraksi COD, dan catatan COD.",
+    "Dashboard karyawan PT Shelter Indonesia Gemilang: pencarian, sinkronisasi data, ekstraksi COD, dan catatan COD.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" className={jakarta.variable}>
-      <body>{children}</body>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

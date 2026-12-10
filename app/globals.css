@@ -199,7 +199,7 @@ body {
     box-shadow: var(--shadow-sm);
   }
   .card-quiet {
-    @apply rounded-lg border border-border bg-card;
+    @apply rounded-md border border-border bg-card;
   }
   .eyebrow {
     @apply text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase;

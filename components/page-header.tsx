@@ -25,7 +25,7 @@ export function Panel({
             {title}
           </h1>
           {description === undefined ? null : (
-            <p className="max-w-[70ch] text-[15px] leading-[1.6] text-gray-500">{description}</p>
+            <p className="max-w-[70ch] text-[15px] leading-[1.6] text-gray-700">{description}</p>
           )}
         </div>
         {aside === undefined ? null : <div className="shrink-0">{aside}</div>}

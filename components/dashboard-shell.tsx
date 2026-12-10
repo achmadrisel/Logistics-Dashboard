@@ -60,8 +60,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") setDrawerOpen(false);
     }
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [drawerOpen]);
 
   return (
@@ -108,6 +113,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           />
           <aside
             id="mobile-nav-drawer"
+            role="dialog"
+            aria-modal="true"
             aria-label="Menu navigasi"
             className="fixed inset-y-0 left-0 z-50 flex w-[248px] flex-col border-r border-border bg-card"
           >

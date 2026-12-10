@@ -113,7 +113,7 @@ export function CodRecordList() {
       </div>
 
       <form className="card-quiet flex flex-col gap-4 p-4" onSubmit={handleSubmit}>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-semibold text-gray-700" htmlFor="cod-search">
               Cari
