@@ -14,14 +14,14 @@ export function CodSummaryCards({ summary }: { summary: CodSummary }) {
     return (
       <div className="flex flex-col items-start gap-4">
         <p className="max-w-[56ch] text-[15px] leading-[1.6] text-gray-700">
-          Belum ada catatan COD. Ekstrak PDF atau impor data karyawan untuk mengisi ringkasan.
+          Belum ada catatan COD. Ekstrak PDF atau sinkronkan data karyawan untuk mengisi ringkasan.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild>
             <Link href="/cod">Ekstrak PDF COD</Link>
           </Button>
           <Button asChild variant="outline">
-            <Link href="/import">Impor XLSX</Link>
+            <Link href="/sync">Sinkronisasi data</Link>
           </Button>
         </div>
       </div>

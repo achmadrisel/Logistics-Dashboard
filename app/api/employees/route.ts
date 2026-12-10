@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "@/db";
 import { bankAccounts, codRecords, companies, emergencyContacts, employees, employmentRecords } from "@/db/schema";
-import { normalizeNik } from "@/services/import/excel";
+import { normalizeNik } from "@/services/nik";
 
 export const runtime = "nodejs";
 

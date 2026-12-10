@@ -2,8 +2,8 @@
 
 import {
   ChartColumn,
-  FileSpreadsheet,
   NotebookPen,
+  RefreshCw,
   ScanText,
   Search,
   type LucideIcon,
@@ -13,7 +13,7 @@ import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 
-type NavHref = "/dashboard" | "/import" | "/cod" | "/cod-records" | "/summary";
+type NavHref = "/dashboard" | "/sync" | "/cod" | "/cod-records" | "/summary";
 
 type NavLink = {
   href: NavHref;
@@ -23,7 +23,7 @@ type NavLink = {
 
 const LINKS: NavLink[] = [
   { href: "/dashboard", label: "Pencarian karyawan", icon: Search },
-  { href: "/import", label: "Impor XLSX", icon: FileSpreadsheet },
+  { href: "/sync", label: "Sinkronisasi data", icon: RefreshCw },
   { href: "/cod", label: "Ekstraksi COD", icon: ScanText },
   { href: "/cod-records", label: "Catatan COD", icon: NotebookPen },
   { href: "/summary", label: "Ringkasan COD", icon: ChartColumn },

@@ -35,6 +35,7 @@ export type CodCase = {
   nominalCod?: unknown;
   totalAngsuran?: unknown;
   status?: unknown;
+  tanggal?: unknown;
 };
 
 export type CodCasesResponse = {
@@ -54,17 +55,17 @@ export function monthName(documentDate: string): string {
 }
 
 export async function fetchCodCases(year?: number): Promise<CodCasesResponse> {
-  const rawUrl = process.env.SCRIPT_URL?.trim();
-  const apiKey = process.env.SCRIPT_API_KEY?.trim();
+  const rawUrl = process.env.COD_SCRIPT_URL?.trim();
+  const apiKey = process.env.COD_SCRIPT_API_KEY?.trim();
   if (!rawUrl || !apiKey) {
-    throw new CodSyncError("SCRIPT_URL and SCRIPT_API_KEY must be set", 503);
+    throw new CodSyncError("COD_SCRIPT_URL and COD_SCRIPT_API_KEY must be set", 503);
   }
 
   let url: URL;
   try {
     url = new URL(rawUrl);
   } catch {
-    throw new CodSyncError("SCRIPT_URL is not a valid URL", 503);
+    throw new CodSyncError("COD_SCRIPT_URL is not a valid URL", 503);
   }
   url.searchParams.set("apiKey", apiKey);
   if (year !== undefined) url.searchParams.set("year", String(year));
@@ -134,10 +135,10 @@ export async function fetchCodCases(year?: number): Promise<CodCasesResponse> {
 }
 
 export async function postCodRecord(record: CodScriptRecord): Promise<void> {
-  const url = process.env.SCRIPT_URL?.trim();
-  const apiKey = process.env.SCRIPT_API_KEY?.trim();
+  const url = process.env.COD_SCRIPT_URL?.trim();
+  const apiKey = process.env.COD_SCRIPT_API_KEY?.trim();
   if (!url || !apiKey) {
-    throw new CodExtractionError("SCRIPT_URL and SCRIPT_API_KEY must be set", 503);
+    throw new CodExtractionError("COD_SCRIPT_URL and COD_SCRIPT_API_KEY must be set", 503);
   }
 
   let response: Response;

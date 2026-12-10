@@ -14,6 +14,7 @@ import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { UNKNOWN_REGION_LABEL, type CodStatus } from "@/types/api";
 import { formatDate, formatRupiah } from "@/utils/format";
+import { whatsappUrl } from "@/utils/whatsapp";
 
 const STATUS_OPTIONS: CodStatus[] = ["process", "lost", "close"];
 
@@ -230,7 +231,7 @@ export function CodRecordList() {
               <p className="text-sm text-gray-500">
                 {hasFilters
                   ? "Tidak ada catatan yang cocok dengan filter ini."
-                  : "Belum ada catatan COD. Mulai dari ekstraksi PDF atau impor data karyawan."}
+                  : "Belum ada catatan COD. Mulai dari ekstraksi PDF atau sinkronisasi data karyawan."}
               </p>
               {hasFilters ? (
                 <Button type="button" variant="outline" onClick={reset}>
@@ -259,94 +260,126 @@ export function CodRecordList() {
                     </tr>
                   </thead>
                   <tbody>
-                    {list.records.map((record) => (
-                      <tr
-                        key={record.id}
-                        className="h-12 border-b border-gray-100 transition-colors duration-150 last:border-0 hover:bg-brand-50"
-                      >
-                        <td className="px-3 whitespace-nowrap text-gray-700">
-                          {formatDate(record.recordDate) ?? "—"}
-                        </td>
-                        <td className="px-3">
-                          <span className="font-medium text-gray-900">
-                            {record.employee.fullName ?? "—"}
-                          </span>
-                          <span className="block text-xs text-gray-500">
-                            {record.employee.nikKaryawan ?? "—"}
-                          </span>
-                        </td>
-                        <td className="px-3 text-gray-700">
-                          {record.region?.label ?? UNKNOWN_REGION_LABEL}
-                          {record.dropPointCode === null ? null : (
-                            <span className="block text-xs text-gray-500">{record.dropPointCode}</span>
-                          )}
-                        </td>
-                        <td className="px-3 text-right text-gray-900 tabular-nums">
-                          {formatRupiah(record.nominalCod) ?? "—"}
-                        </td>
-                        <td className="px-3 text-right text-gray-900 tabular-nums">
-                          {formatRupiah(record.paidAmount) ?? "—"}
-                        </td>
-                        <td className="px-3 text-right font-semibold text-danger tabular-nums">
-                          {formatRupiah(record.remainingAmount) ?? "—"}
-                        </td>
-                        <td className="px-3">
-                          <StatusLabel status={record.status} />
-                        </td>
-                        <td className="px-3 whitespace-nowrap">
-                          <Link
-                            href={`/cod-records/${record.id}`}
-                            className="font-semibold text-primary underline-offset-4 hover:underline"
-                          >
-                            Detail
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
+                    {list.records.map((record) => {
+                      const chatUrl = whatsappUrl(record.employee.phoneNumber);
+                      return (
+                        <tr
+                          key={record.id}
+                          className="h-12 border-b border-gray-100 transition-colors duration-150 last:border-0 hover:bg-brand-50"
+                        >
+                          <td className="px-3 whitespace-nowrap text-gray-700">
+                            {formatDate(record.recordDate) ?? "—"}
+                          </td>
+                          <td className="px-3">
+                            <span className="font-medium text-gray-900">
+                              {record.employee.fullName ?? "—"}
+                            </span>
+                            <span className="block text-xs text-gray-500">
+                              {record.employee.nikKaryawan ?? "—"}
+                            </span>
+                          </td>
+                          <td className="px-3 text-gray-700">
+                            {record.region?.label ?? UNKNOWN_REGION_LABEL}
+                            {record.dropPointCode === null ? null : (
+                              <span className="block text-xs text-gray-500">{record.dropPointCode}</span>
+                            )}
+                          </td>
+                          <td className="px-3 text-right text-gray-900 tabular-nums">
+                            {formatRupiah(record.nominalCod) ?? "—"}
+                          </td>
+                          <td className="px-3 text-right text-gray-900 tabular-nums">
+                            {formatRupiah(record.paidAmount) ?? "—"}
+                          </td>
+                          <td className="px-3 text-right font-semibold text-danger tabular-nums">
+                            {formatRupiah(record.remainingAmount) ?? "—"}
+                          </td>
+                          <td className="px-3">
+                            <StatusLabel status={record.status} />
+                          </td>
+                          <td className="px-3 whitespace-nowrap">
+                            <div className="flex items-center gap-3">
+                              <Link
+                                href={`/cod-records/${record.id}`}
+                                className="font-semibold text-primary underline-offset-4 hover:underline"
+                              >
+                                Detail
+                              </Link>
+                              {chatUrl === null ? null : (
+                                <a
+                                  href={chatUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-success underline-offset-4 hover:underline"
+                                >
+                                  WhatsApp
+                                </a>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
 
               <ul className="flex flex-col gap-2 lg:hidden">
-                {list.records.map((record) => (
-                  <li key={record.id} className="card-quiet flex flex-col gap-2.5 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold break-words text-gray-900">
-                          {record.employee.fullName ?? "—"}
-                        </p>
-                        <p className="text-xs text-gray-500">{record.employee.nikKaryawan ?? "—"}</p>
+                {list.records.map((record) => {
+                  const chatUrl = whatsappUrl(record.employee.phoneNumber);
+                  return (
+                    <li key={record.id} className="card-quiet flex flex-col gap-2.5 p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold break-words text-gray-900">
+                            {record.employee.fullName ?? "—"}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {record.employee.nikKaryawan ?? "—"}
+                          </p>
+                        </div>
+                        <StatusLabel status={record.status} />
                       </div>
-                      <StatusLabel status={record.status} />
-                    </div>
-                    <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-                      <div>
-                        <dt className="text-xs text-gray-500">Tanggal</dt>
-                        <dd>{formatDate(record.recordDate) ?? "—"}</dd>
+                      <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+                        <div>
+                          <dt className="text-xs text-gray-500">Tanggal</dt>
+                          <dd>{formatDate(record.recordDate) ?? "—"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-gray-500">Kota/Kabupaten</dt>
+                          <dd>{record.region?.label ?? UNKNOWN_REGION_LABEL}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-gray-500">Nominal COD</dt>
+                          <dd className="tabular-nums">{formatRupiah(record.nominalCod) ?? "—"}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-gray-500">Sisa</dt>
+                          <dd className="font-semibold text-danger tabular-nums">
+                            {formatRupiah(record.remainingAmount) ?? "—"}
+                          </dd>
+                        </div>
+                      </dl>
+                      <div className="flex items-center gap-4">
+                        <Link
+                          href={`/cod-records/${record.id}`}
+                          className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                        >
+                          Detail
+                        </Link>
+                        {chatUrl === null ? null : (
+                          <a
+                            href={chatUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm font-semibold text-success underline-offset-4 hover:underline"
+                          >
+                            WhatsApp
+                          </a>
+                        )}
                       </div>
-                      <div>
-                        <dt className="text-xs text-gray-500">Kota/Kabupaten</dt>
-                        <dd>{record.region?.label ?? UNKNOWN_REGION_LABEL}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-gray-500">Nominal COD</dt>
-                        <dd className="tabular-nums">{formatRupiah(record.nominalCod) ?? "—"}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-gray-500">Sisa</dt>
-                        <dd className="font-semibold text-danger tabular-nums">
-                          {formatRupiah(record.remainingAmount) ?? "—"}
-                        </dd>
-                      </div>
-                    </dl>
-                    <Link
-                      href={`/cod-records/${record.id}`}
-                      className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
-                    >
-                      Detail
-                    </Link>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             </>
           ) : null}
