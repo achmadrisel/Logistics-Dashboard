@@ -29,7 +29,6 @@ export function CodRecordList() {
     q,
     setQ,
     status,
-    setStatus,
     region,
     setRegion,
     list,
@@ -45,6 +44,7 @@ export function CodRecordList() {
     goToPage,
     setView,
     selectRegion,
+    selectStatus,
     sync,
     syncing,
     syncMessage,
@@ -65,6 +65,12 @@ export function CodRecordList() {
     tabs[nextIndex]?.focus();
     setView(nextIndex === 0 ? "list" : "summary");
   }
+
+  const statusCounts = new Map(
+    (list?.statuses ?? []).map((facet) => [facet.key, facet.recordCount]),
+  );
+  const allStatusCount =
+    list === null ? undefined : list.statuses.reduce((sum, facet) => sum + facet.recordCount, 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -112,8 +118,37 @@ export function CodRecordList() {
         </Button>
       </div>
 
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label="Saring berdasarkan status"
+      >
+        <span className="text-[13px] font-medium text-gray-500">Status:</span>
+        {[
+          { key: "", label: "Semua" },
+          ...STATUS_OPTIONS.map((option) => ({ key: option as string, label: STATUS_LABELS[option] })),
+        ].map((choice) => {
+          const active = status === choice.key;
+          const count =
+            choice.key === "" ? allStatusCount : statusCounts.get(choice.key as CodStatus);
+          return (
+            <Button
+              key={choice.key === "" ? "all" : choice.key}
+              type="button"
+              size="sm"
+              variant={active ? "default" : "outline"}
+              className="rounded-full px-3"
+              aria-pressed={active}
+              onClick={() => selectStatus(choice.key)}
+            >
+              {`${choice.label}${count === undefined ? "" : ` (${count})`}`}
+            </Button>
+          );
+        })}
+      </div>
+
       <form className="card-quiet flex flex-col gap-4 p-4" onSubmit={handleSubmit}>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-semibold text-gray-700" htmlFor="cod-search">
               Cari
@@ -152,23 +187,6 @@ export function CodRecordList() {
               </Select>
             </div>
           ) : null}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-semibold text-gray-700" htmlFor="cod-status">
-              Status
-            </label>
-            <Select
-              id="cod-status"
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="">Semua status</option>
-              {STATUS_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {STATUS_LABELS[option]}
-                </option>
-              ))}
-            </Select>
-          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">

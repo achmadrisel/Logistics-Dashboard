@@ -128,6 +128,8 @@ export type CodRegionRef = { key: string; label: string };
 
 export type CodRegionFacet = CodRegionRef & { recordCount: number };
 
+export type CodStatusFacet = { key: CodStatus; recordCount: number };
+
 export type CodRegionMetrics = {
   recordCount: number;
   nominalTotal: number;
@@ -155,6 +157,8 @@ export type CodRecordList = {
   nominalTotal: number;
   /** Every region with its row count under the non-region filters, `Tanpa kota` last. */
   regions: CodRegionFacet[];
+  /** Every status with its row count under the non-status filters. */
+  statuses: CodStatusFacet[];
 };
 
 export type CodRecordDetail = {

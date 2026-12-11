@@ -476,8 +476,22 @@ export const openApiDocument = {
             description:
               "Every region with its record count under the non-region filters; the Tanpa kota bucket comes last.",
           },
+          statuses: {
+            type: "array",
+            items: { $ref: "#/components/schemas/CodStatusFacet" },
+            description: "Every status with its record count under the non-status filters.",
+          },
         },
-        required: ["records", "page", "pageSize", "total", "pageCount", "nominalTotal", "regions"],
+        required: [
+          "records",
+          "page",
+          "pageSize",
+          "total",
+          "pageCount",
+          "nominalTotal",
+          "regions",
+          "statuses",
+        ],
       },
       CodRecordDetail: {
         type: "object",
@@ -507,6 +521,14 @@ export const openApiDocument = {
             required: ["recordCount"],
           },
         ],
+      },
+      CodStatusFacet: {
+        type: "object",
+        properties: {
+          key: { type: "string", enum: ["process", "lost", "close"] },
+          recordCount: { type: "integer" },
+        },
+        required: ["key", "recordCount"],
       },
       CodRegionMetrics: {
         type: "object",
