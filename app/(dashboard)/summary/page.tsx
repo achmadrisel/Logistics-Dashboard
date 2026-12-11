@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CodSummaryCards } from "./components/cod-summary-cards";
+import { CodSyncControl } from "./components/cod-sync-control";
 import { Notice } from "@/components/notice";
 import { Panel } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -27,16 +28,19 @@ export default async function SummaryPage() {
       title="Ringkasan COD"
       description="Akumulasi seluruh catatan COD: sisa tanggungan, total pembayaran, porsi masing-masing, serta jumlah kasus gagal dan diproses."
     >
-      {summary === null ? (
-        <div className="flex flex-col items-start gap-3">
-          <Notice>Gagal memuat ringkasan COD. Periksa koneksi basis data, lalu muat ulang.</Notice>
-          <Button asChild variant="outline">
-            <Link href="/summary">Muat ulang ringkasan</Link>
-          </Button>
-        </div>
-      ) : (
-        <CodSummaryCards summary={summary} />
-      )}
+      <div className="flex flex-col gap-5">
+        <CodSyncControl />
+        {summary === null ? (
+          <div className="flex flex-col items-start gap-3">
+            <Notice>Gagal memuat ringkasan COD. Periksa koneksi basis data, lalu muat ulang.</Notice>
+            <Button asChild variant="outline">
+              <Link href="/summary">Muat ulang ringkasan</Link>
+            </Button>
+          </div>
+        ) : (
+          <CodSummaryCards summary={summary} />
+        )}
+      </div>
     </Panel>
   );
 }
