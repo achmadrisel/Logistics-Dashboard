@@ -4,7 +4,7 @@ import { SyncPanel } from "./components/sync-panel";
 import { Panel } from "@/components/page-header";
 
 export const metadata: Metadata = {
-  title: "Sinkronisasi · Dashboard Karyawan",
+  title: "Sinkronisasi",
 };
 
 export default function SyncPage() {

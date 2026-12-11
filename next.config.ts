@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Akses dev lewat IP LAN (mis. dari ponsel) juga butuh origin ini agar HMR
+  // dan aset dev tidak diblokir. Hanya berlaku saat `next dev`.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*"],
   async redirects() {
     return [{ source: "/", destination: "/dashboard", permanent: false }];
   },
