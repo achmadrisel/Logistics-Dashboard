@@ -161,6 +161,16 @@ export async function listCodRecords(filter: CodRecordFilter): Promise<CodRecord
     .where(facetWhere)
     .groupBy(regions.id, regions.slug, regions.label);
 
+  const statusFacetWhere = whereFrom(buildCodConditions({ q: filter.q, status: "" }, filter));
+  const statusFacetCounts = await db
+    .select({ status: codRecords.status, recordCount: count() })
+    .from(codRecords)
+    .innerJoin(employees, eq(codRecords.employeeId, employees.id))
+    .leftJoin(dropPoints, eq(codRecords.dropPointCode, dropPoints.code))
+    .leftJoin(regions, eq(dropPoints.regionId, regions.id))
+    .where(statusFacetWhere)
+    .groupBy(codRecords.status);
+
   const allRegions = await db
     .select({ slug: regions.slug, label: regions.label })
     .from(regions)
@@ -182,6 +192,9 @@ export async function listCodRecords(filter: CodRecordFilter): Promise<CodRecord
     { key: UNKNOWN_REGION_KEY, label: UNKNOWN_REGION_LABEL, recordCount: unknownCount },
   ];
 
+  const countByStatus = new Map<string, number>();
+  for (const row of statusFacetCounts) countByStatus.set(row.status, row.recordCount);
+
   const total = aggregate?.total ?? 0;
   const nominalTotal = aggregate?.nominal == null ? 0 : Number(aggregate.nominal) || 0;
 
@@ -200,6 +213,10 @@ export async function listCodRecords(filter: CodRecordFilter): Promise<CodRecord
     pageCount: Math.max(1, Math.ceil(total / COD_PAGE_SIZE)),
     nominalTotal,
     regions: regionFacets,
+    statuses: COD_STATUSES.map((status) => ({
+      key: status,
+      recordCount: countByStatus.get(status) ?? 0,
+    })),
   };
 }
 

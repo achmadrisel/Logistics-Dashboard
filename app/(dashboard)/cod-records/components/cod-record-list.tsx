@@ -12,6 +12,12 @@ import { whatsappUrl } from "@/utils/whatsapp";
 
 const STATUS_OPTIONS: CodStatus[] = ["process", "lost", "close"];
 
+const STATUS_LABELS: Record<CodStatus, string> = {
+  process: "Proses",
+  lost: "Lost",
+  close: "Close",
+};
+
 const TAB_CLASS = "border-b-2 pb-2 transition-colors";
 
 export function CodRecordList() {
@@ -19,7 +25,6 @@ export function CodRecordList() {
     q,
     setQ,
     status,
-    setStatus,
     region,
     setRegion,
     list,
@@ -35,11 +40,18 @@ export function CodRecordList() {
     goToPage,
     setView,
     selectRegion,
+    selectStatus,
     sync,
     syncing,
     syncMessage,
     syncError,
   } = useCodRecordList();
+
+  const statusCounts = new Map(
+    (list?.statuses ?? []).map((facet) => [facet.key, facet.recordCount]),
+  );
+  const allStatusCount =
+    list === null ? undefined : list.statuses.reduce((sum, facet) => sum + facet.recordCount, 0);
 
   return (
     <div className="flex flex-col gap-4">
@@ -58,6 +70,34 @@ export function CodRecordList() {
         >
           Ringkasan per Kota/Kabupaten
         </button>
+      </div>
+
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label="Saring berdasarkan status"
+      >
+        <span className="text-sm text-muted-foreground">Status:</span>
+        {[{ key: "", label: "Semua" }, ...STATUS_OPTIONS.map((option) => ({ key: option as string, label: STATUS_LABELS[option] }))].map((choice) => {
+          const active = status === choice.key;
+          const count =
+            choice.key === ""
+              ? allStatusCount
+              : statusCounts.get(choice.key as CodStatus);
+          return (
+            <Button
+              key={choice.key === "" ? "all" : choice.key}
+              type="button"
+              size="sm"
+              variant={active ? "default" : "outline"}
+              className="rounded-full px-3"
+              aria-pressed={active}
+              onClick={() => selectStatus(choice.key)}
+            >
+              {`${choice.label}${count === undefined ? "" : ` (${count})`}`}
+            </Button>
+          );
+        })}
       </div>
 
       <form className="flex flex-wrap items-end gap-2" onSubmit={handleSubmit}>
@@ -92,24 +132,6 @@ export function CodRecordList() {
             </select>
           </div>
         ) : null}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium" htmlFor="cod-status">
-            Status
-          </label>
-          <select
-            id="cod-status"
-            className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">Semua status</option>
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </div>
         <Button type="submit">Terapkan filter</Button>
         <Button type="button" variant="outline" onClick={reset}>
           Atur ulang
@@ -207,7 +229,7 @@ export function CodRecordList() {
                         <td className="py-2 pr-3">{formatRupiah(record.nominalCod) ?? "—"}</td>
                         <td className="py-2 pr-3">{formatRupiah(record.paidAmount) ?? "—"}</td>
                         <td className="py-2 pr-3">{formatRupiah(record.remainingAmount) ?? "—"}</td>
-                        <td className="py-2 pr-3">{record.status}</td>
+                        <td className="py-2 pr-3">{STATUS_LABELS[record.status]}</td>
                         <td className="py-2">
                           <div className="flex items-center gap-3">
                             <Link

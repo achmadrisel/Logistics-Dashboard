@@ -32,16 +32,14 @@ export function useCodRecordList() {
   };
 
   const [q, setQ] = useState(applied.q);
-  const [status, setStatus] = useState(applied.status);
   const [region, setRegion] = useState(applied.region);
 
   // URL is the source of truth: re-seed the draft inputs when it changes (back/forward, links).
-  const appliedKey = `${applied.q}${SEP}${applied.status}${SEP}${applied.region}`;
+  const appliedKey = `${applied.q}${SEP}${applied.region}`;
   const [draftKey, setDraftKey] = useState(appliedKey);
   if (draftKey !== appliedKey) {
     setDraftKey(appliedKey);
     setQ(applied.q);
-    setStatus(applied.status);
     setRegion(applied.region);
   }
 
@@ -140,14 +138,17 @@ export function useCodRecordList() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    navigate({ q: q.trim(), status, region, page: 1 });
+    navigate({ q: q.trim(), region, page: 1 });
   }
 
   function reset() {
     setQ("");
-    setStatus("");
     setRegion("");
     navigate({ q: "", status: "", region: "", page: 1 });
+  }
+
+  function selectStatus(key: string) {
+    navigate({ status: key, page: 1 });
   }
 
   function goToPage(next: number) {
@@ -194,8 +195,7 @@ export function useCodRecordList() {
   return {
     q,
     setQ,
-    status,
-    setStatus,
+    status: applied.status,
     region,
     setRegion,
     list,
@@ -211,6 +211,7 @@ export function useCodRecordList() {
     goToPage,
     setView,
     selectRegion,
+    selectStatus,
     sync,
     syncing,
     syncMessage,
