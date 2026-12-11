@@ -313,8 +313,16 @@ export async function updateCodRecord(
   id: string,
   changes: { remainingAmount: string | null; status: CodStatus | null },
 ): Promise<CodRecord | null> {
-  const values: { remainingAmount?: string; status?: CodStatus } = {};
-  if (changes.remainingAmount !== null) values.remainingAmount = changes.remainingAmount;
+  const values: { remainingAmount?: string; paidAmount?: SQL; status?: CodStatus } = {};
+  if (changes.remainingAmount !== null) {
+    values.remainingAmount = changes.remainingAmount;
+    // Keep paid + remaining = nominal for manual edits too; a record with no nominal
+    // keeps its existing paid amount.
+    values.paidAmount = sql`case
+      when ${codRecords.nominalCod} is null then ${codRecords.paidAmount}
+      else ${codRecords.nominalCod} - ${Number(changes.remainingAmount)}
+    end`;
+  }
   if (changes.status !== null) values.status = changes.status;
 
   const [row] = await db.update(codRecords).set(values).where(eq(codRecords.id, id)).returning();

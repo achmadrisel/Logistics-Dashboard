@@ -60,6 +60,17 @@ export async function PATCH(
   const { id } = await params;
   if (!UUID.test(id)) return notFound();
 
+  const existing = await getCodRecord(id);
+  if (existing === null) return notFound();
+
+  const nominal = existing.codRecord.nominalCod;
+  if (nominal !== null && value > Number(nominal)) {
+    return Response.json(
+      { error: `remainingAmount must not exceed nominalCod (${nominal})` },
+      { status: 400 },
+    );
+  }
+
   // Status is derived from what is still owed: close only when nothing remains.
   const codRecord = await updateCodRecord(id, {
     remainingAmount: String(value),
