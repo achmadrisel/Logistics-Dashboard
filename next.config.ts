@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["exceljs"],
   async redirects() {
     return [{ source: "/", destination: "/dashboard", permanent: false }];
   },

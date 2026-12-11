@@ -1,6 +1,6 @@
 # Logistics Dashboard
 
-Next.js 16 App Router dashboard for importing employee data from XLSX and searching by NIK KTP or NIK Karyawan.
+Next.js 16 App Router dashboard for syncing employee data from a master API and searching by NIK KTP or NIK Karyawan.
 
 ## Getting started
 
@@ -11,7 +11,7 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000). `/` redirects to `/dashboard`.
 
-Copy `.env.example` to `.env` and set `DATABASE_URL` before using search or import.
+Copy `.env.example` to `.env` and set `DATABASE_URL` before using search or sync.
 
 ## Commands
 
@@ -41,7 +41,7 @@ app/
       page.tsx
       components/
       hooks/
-    import/                   XLSX import feature, URL /import
+    sync/                     employee sync feature, URL /sync
       page.tsx
       components/
       hooks/
@@ -53,7 +53,7 @@ components/
   site-nav.tsx
 hooks/                        shared hooks
 lib/                          framework integration (cn, OpenAPI document)
-services/                     browser API clients + server import pipeline
+services/                     browser API clients + server sync pipeline
 utils/                        pure formatting helpers
 types/                        shared API types
 db/                           Drizzle client and schema
@@ -77,6 +77,31 @@ Generated files under `components/ui/` are managed by the CLI; do not hand-edit 
 ## API
 
 - `GET /api/employees?nikKtp=…` or `?nikKaryawan=…`
-- `POST /api/employees/import` with an `.xlsx` file in the `file` field
+- `POST /api/employees/sync` — pull the employee/site snapshot from `EMPLOYEE_SYNC_URL` and upsert local rows
+- `POST /api/cod-records/sync` — pull COD cases from the Apps Script sheet and update `cod_records`; optional `?year=2025`, `?dryRun=1`
+- `GET /api/cron/cod-sync` — protected daily trigger; requires `Authorization: Bearer $CRON_SECRET`
 - `GET /api/openapi` — OpenAPI document
 - `GET /api-docs` — Swagger UI
+
+## Employee sync
+
+The **Sinkronisasi** page pulls `GET $EMPLOYEE_SYNC_URL` (with `$EMPLOYEE_SYNC_KEY` appended as the query parameter named by `EMPLOYEE_SYNC_KEY_PARAM`, default `apiKey`) and upserts companies by `kodeDp` and employees by `NIK KTP` in one transaction. Fields owned by the API are overwritten, including with null; rows absent from the payload are left alone and nothing is deleted. Bank branch columns and other fields the API does not carry are preserved.
+
+The XLSX import was removed. Personal-data columns the API does not expose (`email`, birth data, religion, education, domicile, family card, contact name/address) stay null unless the upstream API starts returning them.
+
+Required env: `EMPLOYEE_SYNC_URL`, plus `EMPLOYEE_SYNC_KEY` when the endpoint expects it. Fixed parameters such as `?action=data` go in the URL; the key parameter name is `EMPLOYEE_SYNC_KEY_PARAM`.
+
+## COD auto-sync
+
+The COD records list has a **Sinkronkan sekarang** button. It calls the Apps Script GET endpoint, matches each row to an employee by NIK Karyawan (falling back to NIK KTP), and updates `nominal_cod`, `paid_amount`, `remaining_amount`, and `status` on the employee's latest COD record in the sheet year. When the employee has no record in that year, the sync creates one with `record_date` taken from the row's `tanggal` (falling back to the first day of the sheet month, then 1 January when only the year is known); `file_name` stays empty. On existing records, `record_date` is overwritten from `tanggal` when the row provides one inside the sheet year; a `tanggal` from another year is ignored.
+
+Daily schedule: **00:00 Asia/Jakarta**.
+
+- Single-instance self-hosted server: set `ENABLE_COD_SYNC_CRON=true`. `instrumentation.ts` starts `node-cron` with `timezone: "Asia/Jakarta"`.
+- Vercel/serverless or multiple instances: keep `ENABLE_COD_SYNC_CRON=false`, set `CRON_SECRET`, and configure a platform cron for `GET /api/cron/cod-sync` with that bearer token. Vercel Cron uses UTC: `0 17 * * *`.
+- System cron example:
+
+  ```cron
+  CRON_TZ=Asia/Jakarta
+  0 0 * * * curl -fsS -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/cod-sync
+  ```

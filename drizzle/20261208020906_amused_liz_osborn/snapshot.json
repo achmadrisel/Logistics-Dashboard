@@ -1,0 +1,479 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7d244063-2b9c-42be-b8b4-2c325839636c",
+  "prevIds": [
+    "d9f48a99-0810-48ce-a765-926b47e39fee"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "region_type"
+      ],
+      "writes": [
+        "s|enum|public.region_type",
+        "n|enum|public.region_type",
+        "e|enum|public.region_type",
+        "n|type|public.region_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "drop_points"
+      ],
+      "writes": [
+        "s|tbl|public.drop_points",
+        "n|tbl|public.drop_points",
+        "e|tbl|public.drop_points",
+        "n|rel|public.drop_points",
+        "n|type|public.drop_points",
+        "n|rel|public.drop_points_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "regions"
+      ],
+      "writes": [
+        "s|tbl|public.regions",
+        "n|tbl|public.regions",
+        "e|tbl|public.regions",
+        "n|rel|public.regions",
+        "n|type|public.regions",
+        "n|rel|public.regions_pkey",
+        "n|rel|public.regions_slug_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.region_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cod_records",
+        "drop_point_code"
+      ],
+      "writes": [
+        "s|col|public.cod_records.drop_point_code",
+        "n|col|public.cod_records.drop_point_code",
+        "e|col|public.cod_records.drop_point_code"
+      ],
+      "reads": [
+        "n|tbl|public.cod_records",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "cod_records",
+        "cod_records_drop_point_code_idx"
+      ],
+      "writes": [
+        "s|idx|public.cod_records_drop_point_code_idx",
+        "n|idx|public.cod_records_drop_point_code_idx",
+        "e|idx|public.cod_records_drop_point_code_idx",
+        "n|rel|public.cod_records_drop_point_code_idx"
+      ],
+      "reads": [
+        "n|tbl|public.cod_records",
+        "n|sch|public",
+        "n|col|public.cod_records.drop_point_code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "drop_points",
+        "drop_points_region_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.drop_points_region_id_idx",
+        "n|idx|public.drop_points_region_id_idx",
+        "e|idx|public.drop_points_region_id_idx",
+        "n|rel|public.drop_points_region_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.drop_points",
+        "n|sch|public",
+        "n|col|public.drop_points.region_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "drop_points"
+      ],
+      "writes": [
+        "s|fk|public.drop_points.drop_points_region_id_regions_id_fkey",
+        "n|fk|public.drop_points.drop_points_region_id_regions_id_fkey",
+        "e|fk|public.drop_points.drop_points_region_id_regions_id_fkey",
+        "n|con|public.drop_points.drop_points_region_id_regions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.drop_points",
+        "n|sch|public",
+        "n|tbl|public.regions",
+        "n|sch|public",
+        "n|col|public.drop_points.region_id",
+        "n|col|public.regions.id",
+        "e|uniqueness|public.regions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "drop_points",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "regions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "region_type",
+        "values": [
+          "kota",
+          "kabupaten"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cod_records",
+        "name": "drop_point_code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drop_points",
+        "name": "code",
+        "type": "varchar(50)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drop_points",
+        "name": "name",
+        "type": "varchar(150)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drop_points",
+        "name": "kecamatan",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drop_points",
+        "name": "address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drop_points",
+        "name": "region_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "regions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "regions",
+        "name": "slug",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "regions",
+        "name": "label",
+        "type": "varchar(150)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "regions",
+        "name": "type",
+        "type": "region_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "regions",
+        "name": "name",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "regions",
+        "name": "province",
+        "type": "varchar(120)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'Jawa Timur'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cod_records",
+        "name": "cod_records_drop_point_code_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "drop_point_code",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drop_points",
+        "name": "drop_points_region_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "region_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drop_points",
+        "name": "drop_points_region_id_regions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "region_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "regions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "drop_points",
+        "name": "drop_points_pkey",
+        "columns": [
+          "code"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "regions",
+        "name": "regions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "regions",
+        "name": "regions_slug_unique",
+        "nameExplicit": true,
+        "columns": [
+          "slug"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

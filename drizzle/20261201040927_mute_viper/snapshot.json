@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d9f48a99-0810-48ce-a765-926b47e39fee",
+  "prevIds": [
+    "2ae5cf8b-9b5a-4b0b-b2b9-0d1bb9bf84e4"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "cod_status"
+      ],
+      "writes": [
+        "s|enum|public.cod_status",
+        "n|enum|public.cod_status",
+        "e|enum|public.cod_status",
+        "n|type|public.cod_status",
+        "s|colprop|public.cod_records.status.type",
+        "s|colprop|public.cod_records.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.cod_records",
+        "n|sch|public",
+        "n|col|public.cod_records.status"
+      ],
+      "sqlHash": "a44a396e2828d343"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"cod_status\"]",
+      "set": {
+        "values": [
+          "process",
+          "lost",
+          "close"
+        ]
+      }
+    }
+  ]
+}

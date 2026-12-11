@@ -16,3 +16,14 @@ export function formatDate(value: string | null): string | null {
 export function formatTimestamp(value: string): string {
   return `${value.slice(0, 16).replace("T", " ")} UTC`;
 }
+
+export function formatRupiah(value: string | number | null): string | null {
+  if (value === null) return null;
+  const amount = typeof value === "number" ? value : Number(value.trim() === "" ? NaN : value);
+  if (!Number.isFinite(amount)) return String(value);
+  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
+}
+
+export function formatPercent(value: number): string {
+  return `${(Number.isFinite(value) ? value : 0).toFixed(2)}%`;
+}

@@ -1,4 +1,22 @@
-import { date, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  date,
+  index,
+  numeric,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+export const companies = pgTable("companies", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  companyName: varchar("company_name", { length: 255 }),
+  companyCode: varchar("company_code", { length: 100 })
+    .notNull()
+    .unique("companies_company_code_unique"),
+});
 
 export const employees = pgTable("employees", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -28,13 +46,12 @@ export const employmentRecords = pgTable("employment_records", {
   employeeId: uuid("employee_id")
     .notNull()
     .references(() => employees.id, { onDelete: "cascade" }),
-  companyName: varchar("company_name", { length: 255 }),
+  companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
   employeeCode: varchar("employee_code", { length: 100 }),
   jobTitle: varchar("job_title", { length: 150 }),
   employmentStatus: varchar("employment_status", { length: 50 }),
   dateOfJoining: date("date_of_joining"),
   resignationDate: date("resignation_date"),
-  dropPoint: varchar("drop_point", { length: 100 }),
   placementCode: varchar("placement_code", { length: 100 }),
   kpjNumber: varchar("kpj_number", { length: 50 }),
   simType: varchar("sim_type", { length: 50 }),
@@ -64,3 +81,47 @@ export const emergencyContacts = pgTable("emergency_contacts", {
   phoneNumber: varchar("phone_number", { length: 30 }),
   fullAddress: text("full_address"),
 });
+
+export const codStatus = pgEnum("cod_status", ["process", "lost", "close"]);
+
+export const regionType = pgEnum("region_type", ["kota", "kabupaten"]);
+
+export const regions = pgTable("regions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  slug: varchar("slug", { length: 120 }).notNull().unique("regions_slug_unique"),
+  label: varchar("label", { length: 150 }).notNull(),
+  type: regionType("type").notNull(),
+  name: varchar("name", { length: 120 }).notNull(),
+  province: varchar("province", { length: 120 }).notNull().default("Jawa Timur"),
+});
+
+export const dropPoints = pgTable(
+  "drop_points",
+  {
+    code: varchar("code", { length: 50 }).primaryKey(),
+    name: varchar("name", { length: 150 }),
+    kecamatan: varchar("kecamatan", { length: 120 }),
+    address: text("address"),
+    regionId: uuid("region_id").references(() => regions.id, { onDelete: "set null" }),
+  },
+  (table) => [index("drop_points_region_id_idx").on(table.regionId)],
+);
+
+export const codRecords = pgTable(
+  "cod_records",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    employeeId: uuid("employee_id")
+      .notNull()
+      .references(() => employees.id, { onDelete: "cascade" }),
+    recordDate: date("record_date"),
+    nominalCod: numeric("nominal_cod"),
+    paidAmount: numeric("paid_amount"),
+    remainingAmount: numeric("remaining_amount"),
+    status: codStatus("status").notNull().default("process"),
+    fileName: varchar("file_name", { length: 255 }),
+    /** Snapshot of the case's `Kode DP`; never re-derived on read. */
+    dropPointCode: varchar("drop_point_code", { length: 50 }),
+  },
+  (table) => [index("cod_records_drop_point_code_idx").on(table.dropPointCode)],
+);

@@ -1,13 +1,15 @@
 import { Fragment } from "react";
+import Link from "next/link";
 
 import type {
   BankAccount,
+  CodRecord,
   EmergencyContact,
   EmployeeDetail,
   EmploymentRecord,
 } from "@/types/api";
 
-import { formatDate, formatTimestamp } from "@/utils/format";
+import { formatDate, formatRupiah, formatTimestamp } from "@/utils/format";
 import { Card } from "@/components/ui/card";
 
 type Entry = readonly [label: string, value: string | null];
@@ -73,6 +75,16 @@ function contactEntries(contact: EmergencyContact): Entry[] {
   ];
 }
 
+function codEntries(record: CodRecord): Entry[] {
+  return [
+    ["Tanggal", formatDate(record.recordDate)],
+    ["Nominal COD", formatRupiah(record.nominalCod)],
+    ["Dibayar", formatRupiah(record.paidAmount)],
+    ["Sisa tagihan", formatRupiah(record.remainingAmount)],
+    ["Status", record.status],
+  ];
+}
+
 function ValueList({ entries }: { entries: Entry[] }) {
   return (
     <dl className="grid grid-cols-[minmax(110px,160px)_1fr] gap-x-4 gap-y-1.5 text-sm leading-relaxed sm:grid-cols-[minmax(140px,200px)_1fr]">
@@ -109,7 +121,7 @@ function GroupedList<T>({
 }
 
 export function EmployeeDetailCard({ detail, title }: { detail: EmployeeDetail; title?: string }) {
-  const { employmentRecords, bankAccounts, emergencyContacts } = detail;
+  const { employmentRecords, bankAccounts, emergencyContacts, codRecords } = detail;
 
   return (
     <Card className="mt-4 gap-5 p-5">
@@ -146,6 +158,22 @@ export function EmployeeDetailCard({ detail, title }: { detail: EmployeeDetail; 
           <p className="text-sm text-muted-foreground">Belum ada data kontak darurat.</p>
         ) : (
           <GroupedList items={emergencyContacts} prefix="Kontak" toEntries={contactEntries} />
+        )}
+      </section>
+
+      <section className="flex flex-col gap-2.5">
+        <h4 className="text-sm font-semibold">Catatan COD</h4>
+        {codRecords.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Belum ada catatan COD.</p>
+        ) : (
+          codRecords.map((record) => (
+            <div key={record.id} className="flex flex-col gap-2">
+              <ValueList entries={codEntries(record)} />
+              <Link className="text-sm underline underline-offset-4" href={`/cod-records/${record.id}`}>
+                Lihat catatan COD
+              </Link>
+            </div>
+          ))
         )}
       </section>
     </Card>

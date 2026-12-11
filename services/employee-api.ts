@@ -1,28 +1,16 @@
-import type { EmployeeDetail, ImportSummary } from "@/types/api";
+import type { EmployeeDetail, MasterSyncSummary } from "@/types/api";
+import { NETWORK_MESSAGE, errorMessage, readJson } from "@/services/api-client";
 
 export type LookupKey = "nikKtp" | "nikKaryawan";
 
 export type LookupResult = { ok: true; detail: EmployeeDetail } | { ok: false; message: string };
 
-export type ImportResult = { ok: true; summary: ImportSummary } | { ok: false; message: string };
+export type SyncResult = { ok: true; summary: MasterSyncSummary } | { ok: false; message: string };
 
 export const LOOKUP_LABELS: Record<LookupKey, string> = {
   nikKtp: "NIK KTP",
   nikKaryawan: "NIK Karyawan",
 };
-
-const NETWORK_MESSAGE = "Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.";
-
-async function readJson(response: Response): Promise<(Record<string, unknown> & { error?: unknown }) | null> {
-  return (await response.json().catch(() => null)) as
-    | (Record<string, unknown> & { error?: unknown })
-    | null;
-}
-
-function errorMessage(body: { error?: unknown } | null, status: number, fallback: string): string {
-  if (typeof body?.error === "string") return body.error;
-  return `${fallback} (HTTP ${status}).`;
-}
 
 export async function lookupEmployee(key: LookupKey, value: string): Promise<LookupResult> {
   let response: Response;
@@ -45,22 +33,20 @@ export async function lookupEmployee(key: LookupKey, value: string): Promise<Loo
   return { ok: false, message: errorMessage(body, response.status, "Permintaan gagal") };
 }
 
-export async function importWorkbook(file: File): Promise<ImportResult> {
-  const body = new FormData();
-  body.append("file", file);
-
+export async function syncEmployees(): Promise<SyncResult> {
   let response: Response;
   try {
-    response = await fetch("/api/employees/import", { method: "POST", body });
+    response = await fetch("/api/employees/sync", { method: "POST" });
   } catch {
     return { ok: false, message: NETWORK_MESSAGE };
   }
 
   const payload = await readJson(response);
+  const summary = payload?.summary;
 
-  if (response.ok && payload?.source) {
-    return { ok: true, summary: payload as unknown as ImportSummary };
+  if (response.ok && summary !== null && typeof summary === "object") {
+    return { ok: true, summary: summary as unknown as MasterSyncSummary };
   }
 
-  return { ok: false, message: errorMessage(payload, response.status, "Impor gagal") };
+  return { ok: false, message: errorMessage(payload, response.status, "Sinkronisasi data karyawan gagal") };
 }
